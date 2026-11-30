@@ -74,3 +74,57 @@
     background-color: rgba(255, 255, 255, 0.15);
     border-radius: var(--bs-border-radius, 0.75rem);
 }
+
+/* ===== Mapa da Rede (templates/mapa.html + static/js/mapa.js) ===== */
+
+/* O Leaflet precisa de altura explícita, senão o mapa fica invisível */
+.mapa-rede {
+    height: 560px;
+    border-radius: var(--bs-border-radius-lg, 1rem);
+    border: 1px solid var(--bs-border-color, #e2e0f0);
+    overflow: hidden;
+    z-index: 0; /* mantém o mapa abaixo do menu colapsado da navbar */
+}
+
+/* Rótulo fixo com o código do país acima de cada marcador */
+.leaflet-tooltip.mapa-rotulo {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    color: var(--rm-brand-800, #4302b0);
+    font-weight: 700;
+    font-size: 0.75rem;
+}
+.leaflet-tooltip.mapa-rotulo::before { display: none; }
+[data-bs-theme=dark] .leaflet-tooltip.mapa-rotulo { color: var(--rm-brand-300, #c3a5ff); }
+
+/* Popups/tooltips seguindo a fonte e as cores do tema */
+.mapa-rede .leaflet-popup-content-wrapper,
+.mapa-rede .leaflet-tooltip:not(.mapa-rotulo) {
+    font-family: var(--bs-body-font-family);
+    border-radius: var(--bs-border-radius, 0.75rem);
+}
+[data-bs-theme=dark] .mapa-rede .leaflet-popup-content-wrapper,
+[data-bs-theme=dark] .mapa-rede .leaflet-popup-tip,
+[data-bs-theme=dark] .mapa-rede .leaflet-tooltip:not(.mapa-rotulo) {
+    background: var(--bs-secondary-bg);
+    color: var(--bs-body-color);
+    border-color: var(--bs-border-color);
+}
+
+/* Legenda */
+.legenda-vertice {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--rm-brand-600, #5e03fc);
+    background: #fff;
+    display: inline-block;
+}
+.legenda-vertice.ativo { background: var(--rm-brand-600, #5e03fc); }
+.legenda-linha {
+    width: 24px;
+    border-top: 2px dashed #94a3b8;
+    display: inline-block;
+}
+.legenda-linha.ativo { border-top: 4px solid var(--rm-brand-600, #5e03fc); }

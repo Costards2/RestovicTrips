@@ -124,6 +124,11 @@ def _comparar_graus_arvore_b(ordens=(2, 3, 5)):
 
     return comparacao
 
+@app.route('/mapa')
+def mapa():
+    """Página do mapa da rede (Etapa 3). Por enquanto usa dados de exemplo no frontend."""
+    return render_template('mapa.html')
+
 @app.route('/estatisticas')
 def estatisticas():
     stats = tabela.obter_estatisticas()

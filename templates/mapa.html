@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{#
+    mapa.html — Página "Mapa da Rede" (Etapa 3 · Grafos)
+    -----------------------------------------------------
+    Layout: mapa (esquerda) + painel lateral (direita).
+    Toda a lógica do mapa está em static/js/mapa.js.
+    Por enquanto usa dados de exemplo; ainda não consome o grafo do backend.
+#}
+
+{% block title %}Mapa da Rede — R-Mobile{% endblock %}
+
+{# Leaflet (biblioteca do mapa) via CDN, como já é feito com o Bootstrap #}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body p-4">
+
+        <!-- Cabeçalho (mesmo padrão do Painel & Métricas) -->
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <div class="feature-icon" style="width: 48px; height: 48px; font-size: 1.25rem;">🗺️</div>
+            <div>
+                <h2 class="card-title h3 mb-0">Mapa da Rede Internacional</h2>
+                <p class="text-secondary mb-0">Países são vértices; conexões são arestas ponderadas pela latência (ms).</p>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Mapa -->
+            <div class="col-lg-9">
+                <div id="mapaRede" class="mapa-rede shadow-sm"></div>
+            </div>
+
+            <!-- Painel lateral -->
+            <div class="col-lg-3 d-flex flex-column gap-3">
+                <div class="row g-3">
+                    <div class="col-6 col-lg-12">
+                        <div class="card h-100 border border-primary-subtle bg-primary-subtle text-primary-emphasis stat-card rounded-4 p-3 shadow-sm">
+                            <span class="text-uppercase small fw-bold opacity-75">Países (V)</span>
+                            <span class="stat-value" id="totalPaises">0</span>
+                        </div>
+                    </div>
+                    <div class="col-6 col-lg-12">
+                        <div class="card h-100 border border-primary-subtle bg-primary-subtle text-primary-emphasis stat-card rounded-4 p-3 shadow-sm">
+                            <span class="text-uppercase small fw-bold opacity-75">Conexões (E)</span>
+                            <span class="stat-value" id="totalConexoes">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rota destacada -->
+                <div class="p-3 rounded-3 border bg-body-tertiary">
+                    <h3 class="h6 fw-bold mb-2">Rota</h3>
+                    <div id="painelRota" class="mb-3">
+                        <span class="text-secondary">Nenhuma rota destacada.</span>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button id="btnRotaExemplo" class="btn btn-primary btn-sm" type="button">Mostrar rota de exemplo</button>
+                        <button id="btnLimpar" class="btn btn-outline-primary btn-sm" type="button">Limpar</button>
+                    </div>
+                </div>
+
+                <!-- Legenda -->
+                <div class="p-3 rounded-3 border bg-body-tertiary small">
+                    <h3 class="h6 fw-bold mb-2">Legenda</h3>
+                    <div class="d-flex align-items-center gap-2 mb-1"><span class="legenda-vertice"></span> País (vértice)</div>
+                    <div class="d-flex align-items-center gap-2 mb-1"><span class="legenda-vertice ativo"></span> País na rota</div>
+                    <div class="d-flex align-items-center gap-2 mb-1"><span class="legenda-linha"></span> Conexão (aresta)</div>
+                    <div class="d-flex align-items-center gap-2"><span class="legenda-linha ativo"></span> Conexão na rota</div>
+                </div>
+
+                <small class="text-secondary">⚠️ Dados de exemplo — ainda não integrados ao grafo.</small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/mapa.js') }}"></script>
+{% endblock %}
