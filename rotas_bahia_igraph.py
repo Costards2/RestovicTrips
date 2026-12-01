@@ -201,6 +201,71 @@ def executar_dfs(grafo, origem):
     }
 
 
+def calcular_ranking_conectividade(grafo):
+    """
+    Diferencial da Equipe — Ranking de Países por Conectividade da Rede.
+    Avalia cada país por:
+      1. Número de conexões diretas (grau do vértice — grafo.degree())
+      2. Latência média até os demais países alcançáveis, calculada com Dijkstra
+         (grafo.distances(weights='peso', algorithm='dijkstra'))
+    Ordena pelos mais bem conectados (maior nº de conexões diretas e menor latência média).
+    """
+    n = grafo.vcount()
+    if n == 0:
+        return []
+
+    graus = grafo.degree()
+    matriz_distancias = grafo.distances(weights="peso", algorithm="dijkstra")
+
+    ranking = []
+    for idx, v in enumerate(grafo.vs):
+        distancias_validas = [
+            d for j, d in enumerate(matriz_distancias[idx])
+            if j != idx and d < float("inf")
+        ]
+        if distancias_validas:
+            latencia_media = round(sum(distancias_validas) / len(distancias_validas), 1)
+            latencia_maxima = round(max(distancias_validas), 1)
+        else:
+            latencia_media = None
+            latencia_maxima = None
+
+        ranking.append({
+            "codigo": v["name"],
+            "pais": v["pais"],
+            "regiao": v["regiao"] if "regiao" in v.attributes() else "",
+            "conexoes_diretas": graus[idx],
+            "alcancaveis": len(distancias_validas),
+            "total_outros": max(0, n - 1),
+            "latencia_media": latencia_media,
+            "latencia_maxima": latencia_maxima,
+        })
+
+    # Ordenação: mais conexões diretas (desc), menor latência média (asc), mais alcançáveis (desc), código (asc)
+    ranking.sort(
+        key=lambda item: (
+            -item["conexoes_diretas"],
+            item["latencia_media"] if item["latencia_media"] is not None else float("inf"),
+            -item["alcancaveis"],
+            item["codigo"],
+        )
+    )
+
+    total = len(ranking)
+    for pos, item in enumerate(ranking, start=1):
+        item["posicao"] = pos
+        if item["conexoes_diretas"] == 0 or item["latencia_media"] is None:
+            item["classificacao"] = "Isolado"
+        elif pos == 1 or (pos <= max(2, total // 3) and item["conexoes_diretas"] >= 3):
+            item["classificacao"] = "Hub Central"
+        elif pos > total - max(2, total // 3):
+            item["classificacao"] = "Periférico"
+        else:
+            item["classificacao"] = "Intermediário"
+
+    return ranking
+
+
 def exportar_dados_mapa(paises=None, conexoes=None):
     """
     Monta o dicionário {vertices, arestas} no formato esperado por static/js/mapa.js,
@@ -374,7 +439,8 @@ def menu_principal():
         print("1 - Consultar rota de menor latência (Dijkstra)")
         print("2 - Busca em Largura (BFS - igraph)")
         print("3 - Busca em Profundidade (DFS - igraph)")
-        print("4 - Visualizar rede completa")
+        print("4 - Ranking de Conectividade da Rede (Diferencial)")
+        print("5 - Visualizar rede completa")
         print("0 - Sair")
 
         opcao = input("\nEscolha uma opção: ").strip()
@@ -403,6 +469,17 @@ def menu_principal():
             print("=" * 50)
             print("Ordem de visita:", " → ".join(res["codigos"]))
         elif opcao == "4":
+            ranking = calcular_ranking_conectividade(grafo)
+            print("\n" + "=" * 65)
+            print("RANKING DE PAÍSES POR CONECTIVIDADE DA REDE")
+            print("=" * 65)
+            for item in ranking:
+                med = f"{item['latencia_media']} ms" if item["latencia_media"] is not None else "∞"
+                print(
+                    f"{item['posicao']:2d}º - {item['codigo']} ({item['pais']:<15}) | "
+                    f"Conexões: {item['conexoes_diretas']} | Latência média: {med:<8} | {item['classificacao']}"
+                )
+        elif opcao == "5":
             desenhar_grafo(grafo, layout)
         elif opcao == "0":
             print("\nPrograma encerrado.")

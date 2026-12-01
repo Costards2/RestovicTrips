@@ -276,4 +276,58 @@
         {% endif %}
     </div>
 </div>
+
+{% if ranking_conectividade %}
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body p-4">
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="feature-icon" style="width: 48px; height: 48px; font-size: 1.25rem;">🏆</div>
+            <div>
+                <h2 class="card-title h3 mb-0">Diferencial — Ranking de Países por Conectividade (Grafo)</h2>
+                <p class="text-secondary mb-0">Avaliação por conexões diretas (grau) e latência média via algoritmo de Dijkstra.</p>
+            </div>
+        </div>
+
+        <div class="table-responsive rounded-3 border">
+            <table class="table table-striped table-hover align-middle mb-0 table-brand">
+                <thead>
+                    <tr>
+                        <th style="width: 8%;">Posição</th>
+                        <th>País</th>
+                        <th>Região</th>
+                        <th class="text-center">Conexões Diretas</th>
+                        <th class="text-center">Latência Média (Dijkstra)</th>
+                        <th class="text-end">Classificação</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in ranking_conectividade %}
+                    <tr>
+                        <td class="fw-bold">{{ item.posicao }}º</td>
+                        <td>
+                            <span class="badge bg-primary-subtle text-primary-emphasis font-monospace me-1">{{ item.codigo }}</span>
+                            <span class="fw-semibold">{{ item.pais }}</span>
+                        </td>
+                        <td class="text-secondary">{{ item.regiao }}</td>
+                        <td class="text-center fw-bold">{{ item.conexoes_diretas }}</td>
+                        <td class="text-center">
+                            {% if item.latencia_media is not none %}
+                            <span class="fw-bold text-primary">{{ item.latencia_media }} ms</span>
+                            {% else %}
+                            <span class="text-secondary">Inalcançável</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <span class="badge {% if item.classificacao == 'Hub Central' %}bg-success-subtle text-success-emphasis{% elif item.classificacao in ['Periférico', 'Isolado'] %}bg-warning-subtle text-warning-emphasis{% else %}bg-secondary-subtle text-secondary-emphasis{% endif %}">
+                                {{ item.classificacao }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
 {% endblock %}

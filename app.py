@@ -150,6 +150,7 @@ def mapa():
         origem_selecionada=origem,
         destino_selecionado=destino,
         resultado_rota=resultado_rota,
+        ranking_conectividade=grafo_rede.calcular_ranking_conectividade(grafo),
     )
 
 
@@ -250,6 +251,9 @@ def estatisticas():
     b_stats = arvore_clientes.estatisticas()
     comparacao_graus = _comparar_graus_arvore_b()
     b_niveis = arvore_clientes.inspecionar_niveis() if hasattr(arvore_clientes, "inspecionar_niveis") else []
+    paises_cadastrados = tabela.listar_todos()
+    _, grafo = grafo_rede.exportar_dados_mapa(paises=paises_cadastrados)
+    ranking_conectividade = grafo_rede.calcular_ranking_conectividade(grafo)
     return render_template(
         'estatisticas.html',
         stats=stats,
@@ -258,6 +262,7 @@ def estatisticas():
         comparacao_graus=comparacao_graus,
         b_niveis=b_niveis,
         modo_indice=type(arvore_clientes).__name__,
+        ranking_conectividade=ranking_conectividade,
     )
 
 @app.route('/clientes')
