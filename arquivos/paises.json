@@ -14,6 +14,13 @@
         "tecnologia": "5G"
     },
     {
+        "codigo": "TR",
+        "pais": "Turquia",
+        "regiao": "Ásia",
+        "operadora": "tutu",
+        "tecnologia": "5G"
+    },
+    {
         "codigo": "IT",
         "pais": "Itália",
         "regiao": "Europa",
@@ -25,13 +32,6 @@
         "pais": "Estados Unidos",
         "regiao": "América do Norte",
         "operadora": "T-Mobile",
-        "tecnologia": "5G"
-    },
-    {
-        "codigo": "TU",
-        "pais": "Turquia",
-        "regiao": "Ásia",
-        "operadora": "tutu",
         "tecnologia": "5G"
     },
     {

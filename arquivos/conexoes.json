@@ -45,23 +45,23 @@
         "latencia": 25
     },
     {
-        "origem": "IT",
-        "destino": "TU",
-        "latencia": 40
+        "origem": "BR",
+        "destino": "KH",
+        "latencia": 100
     },
     {
-        "origem": "TU",
+        "origem": "TR",
         "destino": "JP",
         "latencia": 130
     },
     {
-        "origem": "TU",
+        "origem": "TR",
         "destino": "KH",
         "latencia": 100
     },
     {
-        "origem": "BR",
-        "destino": "KH",
-        "latencia": 100
+        "origem": "IT",
+        "destino": "TR",
+        "latencia": 40
     }
 ]
