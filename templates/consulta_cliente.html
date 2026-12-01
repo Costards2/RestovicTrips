@@ -10,14 +10,14 @@
                 <div class="d-flex align-items-center gap-3 mb-3">
                     <div class="feature-icon" style="width: 48px; height: 48px; font-size: 1.25rem;">🔗</div>
                     <div>
-                        <h2 class="card-title h3 mb-0">Consulta Integrada (Árvore B × Tabela Hash)</h2>
-                        <p class="text-secondary mb-0">Busque o cliente na Árvore B e verifique a cobertura do destino na Tabela Hash.</p>
+                        <h2 class="card-title h3 mb-0">Consulta Integrada (Árvore B × Tabela Hash × Grafo)</h2>
+                        <p class="text-secondary mb-0">Busque o cliente na Árvore B, verifique a cobertura na Tabela Hash e calcule a melhor rota com Dijkstra.</p>
                     </div>
                 </div>
 
                 <form action="/clientes/consultar" method="POST" class="mt-4">
                     <div class="row g-3 align-items-end">
-                        <div class="col-md-5">
+                        <div class="col-md-4">
                             <label for="id_cliente" class="form-label fw-semibold">ID do Cliente (Árvore B)</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-body-tertiary">👤</span>
@@ -27,21 +27,31 @@
                                        placeholder="Ex: 58372" autocomplete="off">
                             </div>
                         </div>
-                        <div class="col-md-4">
-                            <label for="codigo_pais" class="form-label fw-semibold">Destino ISO (Tabela Hash)</label>
+                        <div class="col-md-3">
+                            <label for="codigo_origem" class="form-label fw-semibold">Origem ISO (Grafo)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-body-tertiary">🛫</span>
+                                <input type="text" class="form-control form-control-lg text-uppercase font-monospace"
+                                       id="codigo_origem" name="codigo_origem" maxlength="2"
+                                       value="{{ codigo_origem or request.form.get('codigo_origem', 'BR') }}"
+                                       placeholder="Ex: BR" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="codigo_pais" class="form-label fw-semibold">Destino ISO (Hash)</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-body-tertiary">🌐</span>
                                 <input type="text" class="form-control form-control-lg text-uppercase font-monospace"
                                        id="codigo_pais" name="codigo_pais" maxlength="2"
                                        value="{{ request.form.get('codigo_pais', '') }}"
-                                       placeholder="Ex: IT, BR, JP" autocomplete="off">
+                                       placeholder="Ex: IT, JP" autocomplete="off">
                             </div>
                         </div>
-                        <div class="col-md-3 d-grid">
+                        <div class="col-md-2 d-grid">
                             <button type="submit" class="btn btn-primary btn-lg fw-semibold">Consultar</button>
                         </div>
                     </div>
-                    <div class="form-text mt-2">Informe o ID de 5 dígitos do cliente e, opcionalmente, o código de 2 letras do país de destino.</div>
+                    <div class="form-text mt-2">Informe o ID do cliente, o país de origem (padrão: BR) e o código ISO de 2 letras do destino.</div>
                 </form>
 
                 {% if cliente %}
@@ -53,6 +63,9 @@
                             <div class="small text-secondary">
                                 eSIM {{ cliente.esim }} · Pacote {{ cliente.pacote }}
                                 {% if pais %} · Destino {{ pais.pais }} ({{ pais.operadora }}){% endif %}
+                                {% if rota_rede and rota_rede.encontrada %}
+                                · Melhor rota: <strong>{{ rota_rede.nomes|join(' → ') }}</strong> ({{ rota_rede.latencia_total }} ms)
+                                {% endif %}
                             </div>
                         </div>
                     </div>
@@ -128,12 +141,12 @@
 
                                 {% if pais %}
                                 <div class="d-flex justify-content-between py-2 border-bottom">
-                                    <span class="text-secondary">País</span>
+                                    <span class="text-secondary">Destino</span>
                                     <strong>{{ pais.pais }} ({{ pais.codigo }})</strong>
                                 </div>
                                 <div class="d-flex justify-content-between py-2 border-bottom">
-                                    <span class="text-secondary">Operadora</span>
-                                    <strong>{{ pais.operadora }}</strong>
+                                    <span class="text-secondary">Cobertura / Operadora</span>
+                                    <strong>Disponível · {{ pais.operadora }}</strong>
                                 </div>
                                 <div class="d-flex justify-content-between py-2 align-items-center">
                                     <span class="text-secondary">Tecnologia</span>
@@ -148,6 +161,35 @@
                         </div>
                     </div>
                 </div>
+
+                {% if pais %}
+                <div class="mt-3 p-3 rounded-3 border bg-body-tertiary">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                        <h6 class="fw-bold text-uppercase small text-primary mb-0">🗺️ Rota de Menor Latência — Grafo (Dijkstra)</h6>
+                        {% if rota_rede and rota_rede.encontrada and rota_rede.codigos|length > 1 %}
+                        <a href="{{ url_for('mapa', origem=codigo_origem, destino=pais.codigo) }}" class="btn btn-sm btn-outline-primary">
+                            Ver rota no Mapa &rarr;
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% if rota_rede and rota_rede.encontrada %}
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div>
+                            <div class="small text-secondary">Melhor rota ({{ rota_rede.codigos|join(' → ') }})</div>
+                            <strong class="fs-6">{{ rota_rede.nomes|join(' → ') }}</strong>
+                        </div>
+                        <div class="text-end">
+                            <div class="small text-secondary">Latência estimada</div>
+                            <strong class="fs-4 text-primary">{{ rota_rede.latencia_total }} ms</strong>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="text-warning-emphasis small">
+                        ⚠️ Não foi encontrada rota conectando a origem ({{ codigo_origem }}) ao destino ({{ pais.codigo }}) no grafo da rede.
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
 
                 {% if busca_metricas %}
                 <div class="mt-3 p-3 rounded-3 border bg-body-tertiary">

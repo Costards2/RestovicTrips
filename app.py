@@ -364,6 +364,7 @@ def consulta_cliente():
     cliente = None
     pacote = None
     pais = None
+    rota_rede = None
     busca_metricas = None
     busca_caminho = []
     busca_offset = None
@@ -373,6 +374,11 @@ def consulta_cliente():
         if request.method == 'POST'
         else request.args.get('id', '').strip()
     )
+    codigo_origem = (
+        request.form.get('codigo_origem', 'BR').strip().upper()
+        if request.method == 'POST'
+        else request.args.get('origem', 'BR').strip().upper()
+    ) or 'BR'
     codigo_pais = request.form.get('codigo_pais', '').strip().upper() if request.method == 'POST' else ''
 
     if id_raw:
@@ -394,12 +400,28 @@ def consulta_cliente():
                     pais = tabela.buscar(codigo_pais)
                     if not pais:
                         flash('País de destino não encontrado ou sem cobertura.', 'warning')
+                    else:
+                        paises_cadastrados = tabela.listar_todos()
+                        _, grafo = grafo_rede.exportar_dados_mapa(paises=paises_cadastrados)
+                        if codigo_origem == codigo_pais:
+                            pais_orig = tabela.buscar(codigo_origem)
+                            nome_orig = pais_orig['pais'] if pais_orig else codigo_origem
+                            rota_rede = {
+                                'codigos': [codigo_origem],
+                                'nomes': [nome_orig],
+                                'latencia_total': 0,
+                                'encontrada': True,
+                            }
+                        else:
+                            rota_rede = grafo_rede.calcular_rota_dijkstra(grafo, codigo_origem, codigo_pais)
 
     return render_template(
         'consulta_cliente.html',
         cliente=cliente,
         pacote=pacote,
         pais=pais,
+        codigo_origem=codigo_origem,
+        rota_rede=rota_rede,
         busca_metricas=busca_metricas,
         busca_caminho=busca_caminho,
         busca_offset=busca_offset,
