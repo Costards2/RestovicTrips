@@ -162,6 +162,88 @@ def api_grafo_rota():
     _, grafo = grafo_rede.exportar_dados_mapa(paises=paises_cadastrados)
     return jsonify(grafo_rede.calcular_rota_dijkstra(grafo, origem, destino))
 
+
+@app.route('/api/grafo/busca')
+def api_grafo_busca():
+    """Endpoint JSON para Busca em Largura (BFS) e Busca em Profundidade (DFS) com igraph."""
+    algoritmo = (request.args.get('algoritmo') or 'bfs').strip().lower()
+    origem = (request.args.get('origem') or '').strip().upper()
+    paises_cadastrados = tabela.listar_todos()
+    _, grafo = grafo_rede.exportar_dados_mapa(paises=paises_cadastrados)
+    if algoritmo == 'dfs':
+        return jsonify(grafo_rede.executar_dfs(grafo, origem))
+    return jsonify(grafo_rede.executar_bfs(grafo, origem))
+
+
+@app.route('/conexoes', methods=['GET', 'POST'])
+def conexoes():
+    """Página separada para gerenciamento das conexões (arestas) entre países."""
+    paises_cadastrados = tabela.listar_todos()
+    mapa_paises = {p['codigo']: p for p in paises_cadastrados}
+
+    if request.method == 'POST':
+        origem = (request.form.get('origem') or '').strip().upper()
+        destino = (request.form.get('destino') or '').strip().upper()
+        latencia_txt = (request.form.get('latencia') or '').strip()
+
+        if not origem or not destino or not latencia_txt:
+            flash('Preencha país de origem, destino e latência.', 'danger')
+        elif origem == destino:
+            flash('Origem e destino não podem ser o mesmo país.', 'warning')
+        elif origem not in mapa_paises or destino not in mapa_paises:
+            flash('Selecione apenas países cadastrados na Tabela Hash.', 'danger')
+        else:
+            try:
+                latencia = int(latencia_txt)
+                if latencia <= 0:
+                    raise ValueError
+            except ValueError:
+                flash('A latência deve ser um número inteiro positivo (em ms).', 'danger')
+            else:
+                acao = persistencia.salvar_ou_atualizar_conexao(origem, destino, latencia)
+                if acao == 'atualizada':
+                    flash(f'Latência da conexão {origem} ↔ {destino} atualizada para {latencia} ms.', 'success')
+                else:
+                    flash(f'Conexão {origem} ↔ {destino} ({latencia} ms) adicionada com sucesso.', 'success')
+                return redirect(url_for('conexoes'))
+
+    lista_conexoes = persistencia.carregar_conexoes()
+    conexoes_enriquecidas = []
+    for c in lista_conexoes:
+        cod_o = c.get('origem', '')
+        cod_d = c.get('destino', '')
+        conexoes_enriquecidas.append({
+            'origem': cod_o,
+            'destino': cod_d,
+            'nome_origem': mapa_paises.get(cod_o, {}).get('pais', 'Não cadastrado'),
+            'nome_destino': mapa_paises.get(cod_d, {}).get('pais', 'Não cadastrado'),
+            'latencia': c.get('latencia', 0),
+            'ativa': (cod_o in mapa_paises) and (cod_d in mapa_paises),
+        })
+
+    _, grafo = grafo_rede.exportar_dados_mapa(paises=paises_cadastrados, conexoes=lista_conexoes)
+    rede_conexa = grafo.is_connected() if grafo.vcount() > 1 else True
+
+    return render_template(
+        'conexoes.html',
+        paises=paises_cadastrados,
+        conexoes=conexoes_enriquecidas,
+        rede_conexa=rede_conexa,
+        total_arestas_ativas=grafo.ecount(),
+    )
+
+
+@app.route('/conexoes/remover', methods=['POST'])
+def remover_conexao():
+    """Remove uma aresta entre dois países do arquivo conexoes.json."""
+    origem = (request.form.get('origem') or '').strip().upper()
+    destino = (request.form.get('destino') or '').strip().upper()
+    if persistencia.remover_conexao_par(origem, destino):
+        flash(f'Conexão {origem} ↔ {destino} removida.', 'info')
+    else:
+        flash('Conexão não encontrada.', 'warning')
+    return redirect(url_for('conexoes'))
+
 @app.route('/estatisticas')
 def estatisticas():
     stats = tabela.obter_estatisticas()

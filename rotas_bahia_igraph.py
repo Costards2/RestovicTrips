@@ -121,6 +121,86 @@ def calcular_rota_dijkstra(grafo, origem, destino):
     }
 
 
+def executar_bfs(grafo, origem):
+    """
+    Executa a Busca em Largura (Breadth-First Search — BFS) com grafo.bfs(vid) do igraph.
+    Retorna a ordem de visitação, camadas (distância em saltos) e arestas da árvore BFS.
+    """
+    existentes = set(grafo.vs["name"]) if grafo.vcount() else set()
+    if origem not in existentes:
+        return {"algoritmo": "BFS", "origem": origem, "codigos": [], "nomes": [], "camadas": [], "arestas_arvore": [], "encontrada": False}
+
+    vid = grafo.vs.find(name=origem).index
+    ordem_indices, inicio_camadas, pais = grafo.bfs(vid)
+
+    # Filtra índices válidos (em grafos desconexos o igraph pode preencher com -1 ou parar antes)
+    visitados = [i for i in ordem_indices if i >= 0]
+
+    # Agrupa os países por camada (nível de saltos a partir da origem)
+    camadas = []
+    for nivel in range(len(inicio_camadas) - 1):
+        fatia = ordem_indices[inicio_camadas[nivel]:inicio_camadas[nivel + 1]]
+        cods_nivel = [grafo.vs[i]["name"] for i in fatia if i >= 0]
+        if cods_nivel:
+            camadas.append({"nivel": nivel, "codigos": cods_nivel})
+
+    # Arestas que formam a árvore de busca em largura (pai -> filho)
+    arestas_arvore = []
+    for filho_idx in visitados:
+        pai_idx = pais[filho_idx]
+        if pai_idx >= 0 and filho_idx != vid:
+            arestas_arvore.append([grafo.vs[pai_idx]["name"], grafo.vs[filho_idx]["name"]])
+
+    return {
+        "algoritmo": "BFS",
+        "origem": origem,
+        "codigos": [grafo.vs[i]["name"] for i in visitados],
+        "nomes": [grafo.vs[i]["pais"] for i in visitados],
+        "camadas": camadas,
+        "arestas_arvore": arestas_arvore,
+        "total_alcancados": len(visitados),
+        "total_vertices": grafo.vcount(),
+        "encontrada": True,
+    }
+
+
+def executar_dfs(grafo, origem):
+    """
+    Executa a Busca em Profundidade (Depth-First Search — DFS) com grafo.dfs(vid) do igraph.
+    Retorna a ordem de visitação em profundidade e as arestas da árvore DFS.
+    """
+    existentes = set(grafo.vs["name"]) if grafo.vcount() else set()
+    if origem not in existentes:
+        return {"algoritmo": "DFS", "origem": origem, "codigos": [], "nomes": [], "arestas_arvore": [], "encontrada": False}
+
+    # Nota: grafo.dfs() no python-igraph exige o índice inteiro do vértice (vid)
+    # e retorna (ordem_indices, pais_na_MESMA_ordem_de_visita) — diferente do bfs(),
+    # cujo vetor `pais` é indexado pelo ID do vértice!
+    vid = grafo.vs.find(name=origem).index
+    ordem_indices, pais = grafo.dfs(vid)
+
+    visitados = []
+    arestas_arvore = []
+    for pos, filho_idx in enumerate(ordem_indices):
+        if filho_idx < 0:
+            continue
+        visitados.append(filho_idx)
+        pai_idx = pais[pos]
+        if pai_idx >= 0 and filho_idx != vid:
+            arestas_arvore.append([grafo.vs[pai_idx]["name"], grafo.vs[filho_idx]["name"]])
+
+    return {
+        "algoritmo": "DFS",
+        "origem": origem,
+        "codigos": [grafo.vs[i]["name"] for i in visitados],
+        "nomes": [grafo.vs[i]["pais"] for i in visitados],
+        "arestas_arvore": arestas_arvore,
+        "total_alcancados": len(visitados),
+        "total_vertices": grafo.vcount(),
+        "encontrada": True,
+    }
+
+
 def exportar_dados_mapa(paises=None, conexoes=None):
     """
     Monta o dicionário {vertices, arestas} no formato esperado por static/js/mapa.js,
@@ -292,7 +372,9 @@ def menu_principal():
         print("REDE INTERNACIONAL R-MOBILE")
         print("=" * 50)
         print("1 - Consultar rota de menor latência (Dijkstra)")
-        print("2 - Visualizar rede completa")
+        print("2 - Busca em Largura (BFS - igraph)")
+        print("3 - Busca em Profundidade (DFS - igraph)")
+        print("4 - Visualizar rede completa")
         print("0 - Sair")
 
         opcao = input("\nEscolha uma opção: ").strip()
@@ -305,6 +387,22 @@ def menu_principal():
                 continue
             calcular_menor_caminho(grafo, layout, origem, destino)
         elif opcao == "2":
+            origem = escolher_pais(PAISES, "PAÍS DE ORIGEM PARA BFS")
+            res = executar_bfs(grafo, origem)
+            print("\n" + "=" * 50)
+            print(f"BUSCA EM LARGURA (BFS) A PARTIR DE {origem}")
+            print("=" * 50)
+            print("Ordem de visita:", " → ".join(res["codigos"]))
+            for c in res["camadas"]:
+                print(f"  Nível {c['nivel']} ({c['nivel']} salto(s)): {', '.join(c['codigos'])}")
+        elif opcao == "3":
+            origem = escolher_pais(PAISES, "PAÍS DE ORIGEM PARA DFS")
+            res = executar_dfs(grafo, origem)
+            print("\n" + "=" * 50)
+            print(f"BUSCA EM PROFUNDIDADE (DFS) A PARTIR DE {origem}")
+            print("=" * 50)
+            print("Ordem de visita:", " → ".join(res["codigos"]))
+        elif opcao == "4":
             desenhar_grafo(grafo, layout)
         elif opcao == "0":
             print("\nPrograma encerrado.")

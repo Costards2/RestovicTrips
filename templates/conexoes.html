@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{#
+    conexoes.html — Gerenciamento de Conexões da Rede (Etapa 3 · Grafos)
+    --------------------------------------------------------------------
+    Permite adicionar novas conexões entre países cadastrados, atualizar a
+    latência de uma conexão existente e remover arestas de arquivos/conexoes.json.
+#}
+
+{% block title %}Conexões da Rede — R-Mobile{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Coluna esquerda: Formulário de Nova Conexão / Atualizar Latência -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="feature-icon" style="width: 44px; height: 44px; font-size: 1.15rem;">🔗</div>
+                    <div>
+                        <h3 class="h5 fw-bold mb-0">Nova Conexão</h3>
+                        <small class="text-secondary">Adicionar ou atualizar aresta</small>
+                    </div>
+                </div>
+
+                <form method="POST" action="{{ url_for('conexoes') }}">
+                    <div class="mb-3">
+                        <label for="origem" class="form-label fw-semibold">País A (Origem)</label>
+                        <select id="origem" name="origem" class="form-select" required>
+                            <option value="">Selecione um país...</option>
+                            {% for p in paises %}
+                            <option value="{{ p.codigo }}">{{ p.codigo }} — {{ p.pais }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="destino" class="form-label fw-semibold">País B (Destino)</label>
+                        <select id="destino" name="destino" class="form-select" required>
+                            <option value="">Selecione um país...</option>
+                            {% for p in paises %}
+                            <option value="{{ p.codigo }}">{{ p.codigo }} — {{ p.pais }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="latencia" class="form-label fw-semibold">Latência Simulada (ms)</label>
+                        <div class="input-group">
+                            <input type="number" id="latencia" name="latencia" class="form-control"
+                                   min="1" max="5000" placeholder="Ex.: 80" required>
+                            <span class="input-group-text">ms</span>
+                        </div>
+                        <div class="form-text">
+                            Se o par já estiver conectado, a latência será atualizada.
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            Salvar Conexão
+                        </button>
+                        <a href="{{ url_for('mapa') }}" class="btn btn-outline-primary">
+                            🗺️ Ver no Mapa da Rede
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Coluna direita: Tabela de Conexões Cadastradas -->
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <div>
+                        <h2 class="card-title h4 mb-1">Conexões da Rede Internacional</h2>
+                        <p class="text-secondary mb-0">
+                            {{ total_arestas_ativas }} aresta(s) ativa(s) entre {{ paises|length }} países.
+                        </p>
+                    </div>
+                    <div>
+                        {% if rede_conexa %}
+                        <span class="badge bg-success-subtle text-success-emphasis px-3 py-2 rounded-pill">
+                            ● Grafo Conexo (todos os países alcançáveis)
+                        </span>
+                        {% else %}
+                        <span class="badge bg-warning-subtle text-warning-emphasis px-3 py-2 rounded-pill">
+                            ⚠️ Grafo Desconexo (há países isolados)
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if conexoes %}
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-striped table-hover align-middle mb-0 table-brand">
+                        <thead>
+                            <tr>
+                                <th>País A</th>
+                                <th class="text-center" style="width: 8%;">↔</th>
+                                <th>País B</th>
+                                <th style="width: 18%;">Latência</th>
+                                <th style="width: 14%;">Status</th>
+                                <th style="width: 22%;" class="text-end">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in conexoes %}
+                            <tr>
+                                <td>
+                                    <span class="badge bg-primary-subtle text-primary-emphasis font-monospace me-1">{{ c.origem }}</span>
+                                    <span class="fw-semibold">{{ c.nome_origem }}</span>
+                                </td>
+                                <td class="text-center text-primary fw-bold">↔</td>
+                                <td>
+                                    <span class="badge bg-primary-subtle text-primary-emphasis font-monospace me-1">{{ c.destino }}</span>
+                                    <span class="fw-semibold">{{ c.nome_destino }}</span>
+                                </td>
+                                <td>
+                                    <span class="fw-bold">{{ c.latencia }} ms</span>
+                                </td>
+                                <td>
+                                    {% if c.ativa %}
+                                    <span class="badge bg-success-subtle text-success-emphasis">Ativa</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary-emphasis" title="Um dos países não está cadastrado na Tabela Hash">Inativa</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex gap-1">
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary btn-preencher-conexao"
+                                                data-origem="{{ c.origem }}"
+                                                data-destino="{{ c.destino }}"
+                                                data-latencia="{{ c.latencia }}">
+                                            Editar
+                                        </button>
+                                        <form action="{{ url_for('remover_conexao') }}" method="POST"
+                                              onsubmit="return confirm('Remover a conexão {{ c.origem }} ↔ {{ c.destino }}?');"
+                                              class="d-inline">
+                                            <input type="hidden" name="origem" value="{{ c.origem }}">
+                                            <input type="hidden" name="destino" value="{{ c.destino }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Remover</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <p class="text-secondary fs-5 mb-2">Nenhuma conexão cadastrada.</p>
+                    <small class="text-secondary">Use o formulário ao lado para ligar dois países.</small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Ao clicar em "Editar" numa linha, preenche o formulário lateral com o par e foca no campo de latência
+    document.querySelectorAll(".btn-preencher-conexao").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const selOrigem = document.getElementById("origem");
+            const selDestino = document.getElementById("destino");
+            const inpLatencia = document.getElementById("latencia");
+            if (selOrigem) selOrigem.value = btn.dataset.origem;
+            if (selDestino) selDestino.value = btn.dataset.destino;
+            if (inpLatencia) {
+                inpLatencia.value = btn.dataset.latencia;
+                inpLatencia.focus();
+                inpLatencia.select();
+            }
+        });
+    });
+</script>
+{% endblock %}

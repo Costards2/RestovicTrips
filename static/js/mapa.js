@@ -219,6 +219,64 @@ async function consultarRotaBackend(origem, destino) {
     }
 }
 
+/**
+ * Executa BFS (grafo.bfs) ou DFS (grafo.dfs) no backend a partir do país de origem,
+ * destaca a árvore de busca gerada no mapa e exibe a ordem de visitação no painel.
+ */
+async function consultarBuscaBackend(algoritmo) {
+    const origem = document.getElementById("selectOrigem")?.value;
+    if (!origem) {
+        atualizarPainelRota([], 0, `Selecione o País de origem para executar ${algoritmo.toUpperCase()}.`);
+        return;
+    }
+    try {
+        const resp = await fetch(`/api/grafo/busca?algoritmo=${encodeURIComponent(algoritmo)}&origem=${encodeURIComponent(origem)}`);
+        const res = await resp.json();
+        if (!res.encontrada) {
+            atualizarPainelRota([], 0, "País de origem não encontrado no grafo.");
+            return;
+        }
+        destacarArvoreBusca(res);
+    } catch (e) {
+        atualizarPainelRota([], 0, `Erro ao executar ${algoritmo.toUpperCase()} no servidor.`);
+    }
+}
+
+/** Destaca no mapa as arestas da árvore gerada por BFS/DFS e mostra a ordem de visita. */
+function destacarArvoreBusca(res) {
+    const chave = (x, y) => [x, y].sort().join("-");
+    const arestasArvore = new Set((res.arestas_arvore || []).map(([a, b]) => chave(a, b)));
+
+    for (const { aresta, linha } of linhas) {
+        const naArvore = arestasArvore.has(chave(aresta.origem, aresta.destino));
+        linha.setStyle(estiloAresta(naArvore));
+        if (naArvore) linha.bringToFront();
+    }
+
+    const visitados = new Set(res.codigos || []);
+    for (const [codigo, marcador] of Object.entries(marcadores)) {
+        marcador.setStyle(estiloVertice(visitados.has(codigo)));
+        marcador.bringToFront();
+    }
+
+    const painel = document.getElementById("painelRota");
+    const passos = (res.codigos || [])
+        .map((c, idx) => `<span class="badge bg-primary-subtle text-primary-emphasis font-monospace" title="${idx + 1}º visitado">${c}</span>`)
+        .join(' <span class="hash-arrow">➔</span> ');
+
+    let camadasHtml = "";
+    if (Array.isArray(res.camadas) && res.camadas.length) {
+        camadasHtml = `<div class="mt-2 pt-2 border-top small text-secondary">` +
+            res.camadas.map((c) => `<div><strong>Nível ${c.nivel}:</strong> ${c.codigos.join(", ")}</div>`).join("") +
+            `</div>`;
+    }
+
+    painel.innerHTML = `
+        <div class="small fw-bold text-primary mb-1">${res.algoritmo} a partir de ${res.origem} (${res.total_alcancados}/${res.total_vertices} países)</div>
+        <div class="mb-1">${passos}</div>
+        ${camadasHtml}`;
+}
+
 // ---------------------------------------------------------------------------
 // 4. INICIALIZAÇÃO
 // ---------------------------------------------------------------------------
@@ -243,6 +301,8 @@ function iniciarMapa() {
         consultarRotaBackend(origem, destino);
     });
 
+    document.getElementById("btnExecutarBFS")?.addEventListener("click", () => consultarBuscaBackend("bfs"));
+    document.getElementById("btnExecutarDFS")?.addEventListener("click", () => consultarBuscaBackend("dfs"));
     document.getElementById("btnLimpar")?.addEventListener("click", limparRota);
 
     // Se a página já veio com uma rota calculada via GET (?origem=BR&destino=IT), destaca

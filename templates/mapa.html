@@ -19,12 +19,17 @@
     <div class="card-body p-4">
 
         <!-- Cabeçalho -->
-        <div class="d-flex align-items-center gap-3 mb-4">
-            <div class="feature-icon" style="width: 48px; height: 48px; font-size: 1.25rem;">🗺️</div>
-            <div>
-                <h2 class="card-title h3 mb-0">Mapa da Rede Internacional</h2>
-                <p class="text-secondary mb-0">Países atendidos (Tabela Hash) são vértices; conexões são arestas ponderadas pela latência (ms).</p>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+            <div class="d-flex align-items-center gap-3">
+                <div class="feature-icon" style="width: 48px; height: 48px; font-size: 1.25rem;">🗺️</div>
+                <div>
+                    <h2 class="card-title h3 mb-0">Mapa da Rede Internacional</h2>
+                    <p class="text-secondary mb-0">Países atendidos (Tabela Hash) são vértices; conexões são arestas ponderadas pela latência (ms).</p>
+                </div>
             </div>
+            <a href="{{ url_for('conexoes') }}" class="btn btn-outline-primary btn-sm">
+                🔗 Gerenciar Conexões
+            </a>
         </div>
 
         <div class="row g-4">
@@ -78,9 +83,17 @@
                         </div>
                         <div class="d-grid gap-2">
                             <button id="btnCalcularRota" class="btn btn-primary btn-sm" type="submit">
-                                Calcular menor caminho
+                                Calcular menor caminho (Dijkstra)
                             </button>
-                            <button id="btnLimpar" class="btn btn-outline-primary btn-sm" type="button">
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Percursos BFS e DFS">
+                                <button id="btnExecutarBFS" class="btn btn-outline-primary" type="button" title="Executa grafo.bfs() a partir do país de origem">
+                                    BFS (Largura)
+                                </button>
+                                <button id="btnExecutarDFS" class="btn btn-outline-primary" type="button" title="Executa grafo.dfs() a partir do país de origem">
+                                    DFS (Profundidade)
+                                </button>
+                            </div>
+                            <button id="btnLimpar" class="btn btn-outline-secondary btn-sm" type="button">
                                 Limpar destaque
                             </button>
                         </div>

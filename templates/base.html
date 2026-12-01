@@ -24,6 +24,7 @@
     {% set ep = request.endpoint %}
     {% set grupo_paises = ep in ['paises', 'editar', 'cadastro', 'consulta'] %}
     {% set grupo_clientes = ep in ['clientes', 'cadastro_cliente', 'editar_cliente', 'consulta_cliente'] %}
+    {% set grupo_rede = ep in ['mapa', 'conexoes'] %}
     <nav class="navbar navbar-expand-lg sticky-top navbar-brand-rm shadow-sm" data-bs-theme="dark">
         <div class="container">
             <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ url_for('index') }}">
@@ -64,8 +65,13 @@
                     </li>
 
                     <!-- Rede (Grafo) -->
-                    <li class="nav-item">
-                        <a class="nav-link px-3 {% if ep == 'mapa' %}active{% endif %}" href="{{ url_for('mapa') }}">Mapa da Rede</a>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link px-3 dropdown-toggle {% if grupo_rede %}active{% endif %}" href="#" role="button"
+                           data-bs-toggle="dropdown" aria-expanded="false">Rede &amp; Grafo</a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item {% if ep == 'mapa' %}active{% endif %}" href="{{ url_for('mapa') }}">🗺️ Mapa da Rede</a></li>
+                            <li><a class="dropdown-item {% if ep == 'conexoes' %}active{% endif %}" href="{{ url_for('conexoes') }}">🔗 Gerenciar Conexões</a></li>
+                        </ul>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link px-3 {% if ep == 'estatisticas' %}active{% endif %}" href="{{ url_for('estatisticas') }}">Métricas</a>

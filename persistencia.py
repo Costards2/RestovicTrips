@@ -115,6 +115,47 @@ def salvar_conexoes(conexoes: List[Dict[str, Any]], caminho: str = None) -> None
     caminho_final = _resolver_caminho(caminho, CAMINHO_CONEXOES)
     _gravar_json(caminho_final, conexoes)
 
+
+def salvar_ou_atualizar_conexao(
+    origem: str, destino: str, latencia: int, caminho: str = None
+) -> str:
+    """
+    Adiciona uma nova aresta ou atualiza a latência se o par (origem, destino)
+    já existir em qualquer sentido (grafo não direcionado).
+    Retorna 'atualizada' ou 'criada'.
+    """
+    orig = (origem or "").strip().upper()
+    dest = (destino or "").strip().upper()
+    par_alvo = {orig, dest}
+
+    conexoes = carregar_conexoes(caminho=caminho)
+    for item in conexoes:
+        if {item.get("origem", "").upper(), item.get("destino", "").upper()} == par_alvo:
+            item["latencia"] = latencia
+            salvar_conexoes(conexoes, caminho=caminho)
+            return "atualizada"
+
+    conexoes.append({"origem": orig, "destino": dest, "latencia": latencia})
+    salvar_conexoes(conexoes, caminho=caminho)
+    return "criada"
+
+
+def remover_conexao_par(origem: str, destino: str, caminho: str = None) -> bool:
+    """
+    Remove a aresta entre origem e destino (em qualquer sentido).
+    Retorna True se removeu alguma conexão.
+    """
+    par_alvo = {(origem or "").strip().upper(), (destino or "").strip().upper()}
+    conexoes = carregar_conexoes(caminho=caminho)
+    novas = [
+        item for item in conexoes
+        if {item.get("origem", "").upper(), item.get("destino", "").upper()} != par_alvo
+    ]
+    if len(novas) == len(conexoes):
+        return False
+    salvar_conexoes(novas, caminho=caminho)
+    return True
+
 def carregar_pacotes(caminho: str = None) -> List[Dict[str, Any]]:
     """
     Carrega o catálogo de pacotes de dados.
