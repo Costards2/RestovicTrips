@@ -1,8 +1,9 @@
-from flask import Flask, render_template, request, redirect, url_for, flash
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
 from tabela_hash import TabelaHash
 from b_tree import ArvoreB
 from indice_clientes import IndiceClientesHibrido
 import persistencia
+import rotas_bahia_igraph as grafo_rede
 import os
 
 app = Flask(__name__)
@@ -124,10 +125,42 @@ def _comparar_graus_arvore_b(ordens=(2, 3, 5)):
 
     return comparacao
 
-@app.route('/mapa')
+@app.route('/mapa', methods=['GET', 'POST'])
 def mapa():
-    """Página do mapa da rede (Etapa 3). Por enquanto usa dados de exemplo no frontend."""
-    return render_template('mapa.html')
+    """Página do mapa da rede (Etapa 3) integrada ao grafo igraph e Tabela Hash."""
+    paises_cadastrados = tabela.listar_todos()
+    dados_rede, grafo = grafo_rede.exportar_dados_mapa(paises=paises_cadastrados)
+
+    origem = (request.values.get('origem') or '').strip().upper()
+    destino = (request.values.get('destino') or '').strip().upper()
+    resultado_rota = None
+
+    if origem and destino:
+        if origem == destino:
+            flash('Origem e destino são iguais. Escolha países diferentes.', 'warning')
+        else:
+            resultado_rota = grafo_rede.calcular_rota_dijkstra(grafo, origem, destino)
+            if not resultado_rota['encontrada']:
+                flash('Não existe rota conectando os países selecionados.', 'warning')
+
+    return render_template(
+        'mapa.html',
+        paises=paises_cadastrados,
+        dados_rede=dados_rede,
+        origem_selecionada=origem,
+        destino_selecionado=destino,
+        resultado_rota=resultado_rota,
+    )
+
+
+@app.route('/api/grafo/rota')
+def api_grafo_rota():
+    """Endpoint JSON para cálculo de menor caminho (Dijkstra) sem recarregar a página."""
+    origem = (request.args.get('origem') or '').strip().upper()
+    destino = (request.args.get('destino') or '').strip().upper()
+    paises_cadastrados = tabela.listar_todos()
+    _, grafo = grafo_rede.exportar_dados_mapa(paises=paises_cadastrados)
+    return jsonify(grafo_rede.calcular_rota_dijkstra(grafo, origem, destino))
 
 @app.route('/estatisticas')
 def estatisticas():

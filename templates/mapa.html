@@ -4,13 +4,12 @@
     mapa.html — Página "Mapa da Rede" (Etapa 3 · Grafos)
     -----------------------------------------------------
     Layout: mapa (esquerda) + painel lateral (direita).
-    Toda a lógica do mapa está em static/js/mapa.js.
-    Por enquanto usa dados de exemplo; ainda não consome o grafo do backend.
+    Consome os vértices da Tabela Hash e as arestas de arquivos/conexoes.json,
+    processados pelo grafo igraph (rotas_bahia_igraph.py).
 #}
 
 {% block title %}Mapa da Rede — R-Mobile{% endblock %}
 
-{# Leaflet (biblioteca do mapa) via CDN, como já é feito com o Bootstrap #}
 {% block head %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 {% endblock %}
@@ -19,47 +18,77 @@
 <div class="card shadow-sm border-0 mb-4">
     <div class="card-body p-4">
 
-        <!-- Cabeçalho (mesmo padrão do Painel & Métricas) -->
+        <!-- Cabeçalho -->
         <div class="d-flex align-items-center gap-3 mb-4">
             <div class="feature-icon" style="width: 48px; height: 48px; font-size: 1.25rem;">🗺️</div>
             <div>
                 <h2 class="card-title h3 mb-0">Mapa da Rede Internacional</h2>
-                <p class="text-secondary mb-0">Países são vértices; conexões são arestas ponderadas pela latência (ms).</p>
+                <p class="text-secondary mb-0">Países atendidos (Tabela Hash) são vértices; conexões são arestas ponderadas pela latência (ms).</p>
             </div>
         </div>
 
         <div class="row g-4">
             <!-- Mapa -->
-            <div class="col-lg-9">
+            <div class="col-lg-8 col-xl-9">
                 <div id="mapaRede" class="mapa-rede shadow-sm"></div>
             </div>
 
             <!-- Painel lateral -->
-            <div class="col-lg-3 d-flex flex-column gap-3">
+            <div class="col-lg-4 col-xl-3 d-flex flex-column gap-3">
                 <div class="row g-3">
-                    <div class="col-6 col-lg-12">
+                    <div class="col-6">
                         <div class="card h-100 border border-primary-subtle bg-primary-subtle text-primary-emphasis stat-card rounded-4 p-3 shadow-sm">
                             <span class="text-uppercase small fw-bold opacity-75">Países (V)</span>
-                            <span class="stat-value" id="totalPaises">0</span>
+                            <span class="stat-value" id="totalPaises">{{ dados_rede.vertices|length }}</span>
                         </div>
                     </div>
-                    <div class="col-6 col-lg-12">
+                    <div class="col-6">
                         <div class="card h-100 border border-primary-subtle bg-primary-subtle text-primary-emphasis stat-card rounded-4 p-3 shadow-sm">
                             <span class="text-uppercase small fw-bold opacity-75">Conexões (E)</span>
-                            <span class="stat-value" id="totalConexoes">0</span>
+                            <span class="stat-value" id="totalConexoes">{{ dados_rede.arestas|length }}</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Rota destacada -->
+                <!-- Consulta de Menor Caminho (Dijkstra) -->
                 <div class="p-3 rounded-3 border bg-body-tertiary">
-                    <h3 class="h6 fw-bold mb-2">Rota</h3>
-                    <div id="painelRota" class="mb-3">
-                        <span class="text-secondary">Nenhuma rota destacada.</span>
-                    </div>
-                    <div class="d-grid gap-2">
-                        <button id="btnRotaExemplo" class="btn btn-primary btn-sm" type="button">Mostrar rota de exemplo</button>
-                        <button id="btnLimpar" class="btn btn-outline-primary btn-sm" type="button">Limpar</button>
+                    <h3 class="h6 fw-bold mb-2">Menor Latência (Dijkstra)</h3>
+                    <form id="formRotaGrafo" method="get" action="{{ url_for('mapa') }}" class="mb-3">
+                        <div class="mb-2">
+                            <label for="selectOrigem" class="form-label small text-secondary mb-1">País de origem</label>
+                            <select id="selectOrigem" name="origem" class="form-select form-select-sm" required>
+                                <option value="">Selecione a origem...</option>
+                                {% for p in paises %}
+                                <option value="{{ p.codigo }}" {% if p.codigo == origem_selecionada %}selected{% endif %}>
+                                    {{ p.codigo }} — {{ p.pais }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="selectDestino" class="form-label small text-secondary mb-1">País de destino</label>
+                            <select id="selectDestino" name="destino" class="form-select form-select-sm" required>
+                                <option value="">Selecione o destino...</option>
+                                {% for p in paises %}
+                                <option value="{{ p.codigo }}" {% if p.codigo == destino_selecionado %}selected{% endif %}>
+                                    {{ p.codigo }} — {{ p.pais }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button id="btnCalcularRota" class="btn btn-primary btn-sm" type="submit">
+                                Calcular menor caminho
+                            </button>
+                            <button id="btnLimpar" class="btn btn-outline-primary btn-sm" type="button">
+                                Limpar destaque
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Resultado da rota -->
+                    <div id="painelRota" class="pt-2 border-top">
+                        <span class="text-secondary small">Selecione origem e destino (ou clique em dois países no mapa).</span>
                     </div>
                 </div>
 
@@ -71,8 +100,6 @@
                     <div class="d-flex align-items-center gap-2 mb-1"><span class="legenda-linha"></span> Conexão (aresta)</div>
                     <div class="d-flex align-items-center gap-2"><span class="legenda-linha ativo"></span> Conexão na rota</div>
                 </div>
-
-                <small class="text-secondary">⚠️ Dados de exemplo — ainda não integrados ao grafo.</small>
             </div>
         </div>
     </div>
@@ -80,6 +107,11 @@
 {% endblock %}
 
 {% block scripts %}
+<script>
+    // Dados reais injetados pelo Flask a partir da Tabela Hash + igraph
+    window.DADOS_REDE = {{ dados_rede | tojson }};
+    window.ROTA_INICIAL = {{ (resultado_rota.codigos if resultado_rota and resultado_rota.encontrada else []) | tojson }};
+</script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="{{ url_for('static', filename='js/mapa.js') }}"></script>
 {% endblock %}

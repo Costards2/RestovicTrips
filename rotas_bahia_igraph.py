@@ -12,24 +12,143 @@ CODIGOS = [p["codigo"] for p in PAISES]  # códigos ISO dos países (ex: "BR", "
 CONEXOES = persistencia.carregar_conexoes()  # carrega as arestas de arquivos/conexoes.json
 
 
-def criar_grafo():
-    grafo = ig.Graph(directed=False)
-    grafo.add_vertices(CODIGOS)
-    grafo.vs["pais"] = [p["pais"] for p in PAISES]
-    grafo.vs["regiao"] = [p["regiao"] for p in PAISES]
+# ---------------------------------------------------------------------------
+# COORDENADAS DOS PAÍSES (latitude, longitude das capitais) PARA O MAPA WEB
+# ---------------------------------------------------------------------------
+COORDENADAS_PAISES = {
+    "BR": (-15.79, -47.88),
+    "US": ( 38.90, -77.04),
+    "CA": ( 45.42, -75.70),
+    "PT": ( 38.72,  -9.14),
+    "ES": ( 40.42,  -3.70),
+    "EE": ( 59.44,  24.75),
+    "FR": ( 48.86,   2.35),
+    "IT": ( 41.90,  12.50),
+    "DE": ( 52.52,  13.40),
+    "GB": ( 51.51,  -0.13),
+    "UK": ( 51.51,  -0.13),
+    "TR": ( 39.93,  32.86),
+    "TU": ( 39.93,  32.86),
+    "JP": ( 35.68, 139.69),
+    "KH": ( 11.56, 104.92),
+    "CN": ( 39.90, 116.40),
+    "KR": ( 37.57, 126.98),
+    "IN": ( 28.61,  77.21),
+    "AR": (-34.60, -58.38),
+    "CL": (-33.45, -70.67),
+    "CO": (  4.71, -74.07),
+    "MX": ( 19.43, -99.13),
+    "AU": (-35.28, 149.13),
+    "ZA": (-25.75,  28.19),
+    "EG": ( 30.04,  31.24),
+}
 
-    existentes = set(CODIGOS)
+COORDENADAS_REGIAO_PADRAO = {
+    "América do Sul": (-15.0, -55.0),
+    "América do Norte": (40.0, -95.0),
+    "América Central": (15.0, -85.0),
+    "Europa": (48.0, 10.0),
+    "Ásia": (30.0, 100.0),
+    "África": (5.0, 20.0),
+    "Oceania": (-25.0, 135.0),
+}
+
+
+def obter_coordenadas(codigo, regiao=""):
+    """Retorna (lat, lon) de um país pelo código ISO ou posição aproximada da região."""
+    codigo_upper = (codigo or "").upper()
+    if codigo_upper in COORDENADAS_PAISES:
+        return COORDENADAS_PAISES[codigo_upper]
+    base_lat, base_lon = COORDENADAS_REGIAO_PADRAO.get(regiao, (15.0, 0.0))
+    # Pequeno deslocamento determinístico pelo código para não sobrepor marcadores
+    desloc = ((sum(ord(c) for c in codigo_upper) % 9) - 4) * 1.8
+    return (round(base_lat + desloc, 2), round(base_lon - desloc, 2))
+
+
+def criar_grafo(paises=None, conexoes=None):
+    """Cria o grafo não direcionado da rede a partir da lista de países e conexões."""
+    lista_paises = paises if paises is not None else persistencia.carregar_paises()
+    lista_conexoes = conexoes if conexoes is not None else persistencia.carregar_conexoes()
+    codigos = [p["codigo"] for p in lista_paises]
+
+    grafo = ig.Graph(directed=False)
+    grafo.add_vertices(codigos)
+    grafo.vs["pais"] = [p["pais"] for p in lista_paises]
+    grafo.vs["regiao"] = [p.get("regiao", "") for p in lista_paises]
+    grafo.vs["operadora"] = [p.get("operadora", "") for p in lista_paises]
+    grafo.vs["tecnologia"] = [p.get("tecnologia", "") for p in lista_paises]
+
+    existentes = set(codigos)
     validas = [
-        c for c in CONEXOES
+        c for c in lista_conexoes
         if c["origem"] in existentes and c["destino"] in existentes
     ]
-    ignoradas = len(CONEXOES) - len(validas)
+    ignoradas = len(lista_conexoes) - len(validas)
     if ignoradas:
         print(f"Aviso: {ignoradas} conexão(ões) ignorada(s) por país não cadastrado.")
 
     grafo.add_edges([(c["origem"], c["destino"]) for c in validas])
     grafo.es["peso"] = [c["latencia"] for c in validas]
     return grafo
+
+
+def calcular_rota_dijkstra(grafo, origem, destino):
+    """
+    Calcula a rota de menor latência entre origem e destino usando Dijkstra no igraph.
+    Retorna um dicionário com {codigos, nomes, latencia_total, encontrada}.
+    """
+    existentes = set(grafo.vs["name"]) if grafo.vcount() else set()
+    if origem not in existentes or destino not in existentes or origem == destino:
+        return {"codigos": [], "nomes": [], "latencia_total": None, "encontrada": False}
+
+    caminho = grafo.get_shortest_paths(
+        origem, to=destino, weights="peso", output="vpath", algorithm="dijkstra"
+    )[0]
+    if not caminho:
+        return {"codigos": [], "nomes": [], "latencia_total": None, "encontrada": False}
+
+    latencia = grafo.distances(
+        source=origem, target=destino, weights="peso", algorithm="dijkstra"
+    )[0][0]
+    if latencia == float("inf"):
+        return {"codigos": [], "nomes": [], "latencia_total": None, "encontrada": False}
+
+    return {
+        "codigos": [grafo.vs[i]["name"] for i in caminho],
+        "nomes": [grafo.vs[i]["pais"] for i in caminho],
+        "latencia_total": int(latencia) if float(latencia).is_integer() else round(latencia, 2),
+        "encontrada": True,
+    }
+
+
+def exportar_dados_mapa(paises=None, conexoes=None):
+    """
+    Monta o dicionário {vertices, arestas} no formato esperado por static/js/mapa.js,
+    usando o grafo igraph como fonte de verdade.
+    """
+    grafo = criar_grafo(paises=paises, conexoes=conexoes)
+    vertices = []
+    for v in grafo.vs:
+        lat, lon = obter_coordenadas(v["name"], v["regiao"])
+        vertices.append({
+            "codigo": v["name"],
+            "nome": v["pais"],
+            "regiao": v["regiao"],
+            "operadora": v["operadora"],
+            "tecnologia": v["tecnologia"],
+            "lat": lat,
+            "lon": lon,
+        })
+
+    arestas = [
+        {
+            "origem": grafo.vs[e.source]["name"],
+            "destino": grafo.vs[e.target]["name"],
+            "latencia": e["peso"],
+        }
+        for e in grafo.es
+    ]
+    return {"vertices": vertices, "arestas": arestas}, grafo
 
 # ---------------------------------------------------------------------------
 # PALETA R-MOBILE (mesmas variáveis CSS de static/css/rmobile.css)
