@@ -8,6 +8,7 @@ DIR_ARQUIVOS = os.path.join(BASE_DIR, "arquivos")
 CAMINHO_PAISES = os.path.join(DIR_ARQUIVOS, "paises.json")
 CAMINHO_CLIENTES = os.path.join(DIR_ARQUIVOS, "clientes.json")
 CAMINHO_PACOTES = os.path.join(DIR_ARQUIVOS, "pacotes.json")
+CAMINHO_CONEXOES = os.path.join(DIR_ARQUIVOS, "conexoes.json")
 
 CAMINHO_ARQUIVO = CAMINHO_PAISES
 
@@ -103,6 +104,16 @@ def carregar_dados() -> List[Dict[str, Any]]:
 
 def salvar_dados(tabela_hash: Any) -> None:
     salvar_paises(tabela_hash)
+
+def carregar_conexoes(caminho: str = None) -> List[Dict[str, Any]]:
+    """Carrega a lista de conexões (arestas) da rede a partir de conexoes.json."""
+    caminho_final = _resolver_caminho(caminho, CAMINHO_CONEXOES)
+    return _ler_json(caminho_final, default=[])
+
+def salvar_conexoes(conexoes: List[Dict[str, Any]], caminho: str = None) -> None:
+    """Persiste a lista de conexões da rede em arquivo JSON."""
+    caminho_final = _resolver_caminho(caminho, CAMINHO_CONEXOES)
+    _gravar_json(caminho_final, conexoes)
 
 def carregar_pacotes(caminho: str = None) -> List[Dict[str, Any]]:
     """

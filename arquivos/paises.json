@@ -35,6 +35,13 @@
         "tecnologia": "5G"
     },
     {
+        "codigo": "KH",
+        "pais": "Camboja",
+        "regiao": "Ásia",
+        "operadora": "Cellcard",
+        "tecnologia": "4G"
+    },
+    {
         "codigo": "BR",
         "pais": "Brasil",
         "regiao": "América do Sul",

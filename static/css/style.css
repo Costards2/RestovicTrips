@@ -128,3 +128,41 @@
     display: inline-block;
 }
 .legenda-linha.ativo { border-top: 4px solid var(--rm-brand-600, #5e03fc); }
+
+/* ===== Navbar (templates/base.html) ===== */
+.navbar-brand-rm {
+    background-color: var(--rm-brand-950, #22015c);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.navbar-brand-rm .nav-link {
+    border-radius: var(--bs-border-radius, 0.75rem);
+    transition: background-color 0.15s ease;
+}
+.navbar-brand-rm .nav-link:hover:not(.active) {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+/* Dropdowns com as cores da marca */
+.navbar-brand-rm .dropdown-menu {
+    --bs-dropdown-bg: var(--rm-brand-900, #38038f);
+    --bs-dropdown-border-color: rgba(255, 255, 255, 0.12);
+    --bs-dropdown-link-color: #f1edff;
+    --bs-dropdown-link-hover-bg: rgba(255, 255, 255, 0.1);
+    --bs-dropdown-link-hover-color: #ffffff;
+    --bs-dropdown-link-active-bg: var(--rm-brand-600, #5e03fc);
+    --bs-dropdown-divider-bg: rgba(255, 255, 255, 0.15);
+    border-radius: var(--bs-border-radius, 0.75rem);
+    padding: 0.4rem;
+    margin-top: 0.4rem;
+    box-shadow: 0 0.75rem 1.5rem rgba(0, 0, 0, 0.25);
+}
+.navbar-brand-rm .dropdown-item {
+    border-radius: 0.5rem;
+    padding: 0.45rem 0.75rem;
+}
+/* No celular (menu colapsado), o dropdown fica embutido sem sombra */
+@media (max-width: 991.98px) {
+    .navbar-brand-rm .dropdown-menu {
+        box-shadow: none;
+        background: rgba(255, 255, 255, 0.05);
+    }
+}

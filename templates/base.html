@@ -18,41 +18,60 @@
     {% block head %}{% endblock %}
 </head>
 <body class="d-flex flex-column min-vh-100">
-    <nav class="navbar navbar-expand-lg" style="background-color: var(--rm-brand-950, #22015c);" data-bs-theme="dark">
+    {# ===== Navbar =====
+       Links agrupados por assunto (dropdowns) para não quebrar linha.
+       "ep" = endpoint atual; os grupos ficam "active" se a página atual for um dos filhos. #}
+    {% set ep = request.endpoint %}
+    {% set grupo_paises = ep in ['paises', 'editar', 'cadastro', 'consulta'] %}
+    {% set grupo_clientes = ep in ['clientes', 'cadastro_cliente', 'editar_cliente', 'consulta_cliente'] %}
+    <nav class="navbar navbar-expand-lg sticky-top navbar-brand-rm shadow-sm" data-bs-theme="dark">
         <div class="container">
             <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ url_for('index') }}">
                 <img src="{{ url_for('static', filename='r-mobile-icon.svg') }}" alt="R-Mobile" width="28" height="28">
                 <span>R-Mobile</span>
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMain"
+                    aria-controls="navMain" aria-expanded="false" aria-label="Abrir menu">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navMain">
                 <ul class="navbar-nav ms-auto gap-1 align-items-lg-center">
                     <li class="nav-item">
-                        <a class="nav-link px-3 {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}">Início</a>
+                        <a class="nav-link px-3 {% if ep == 'index' %}active{% endif %}" href="{{ url_for('index') }}">Início</a>
+                    </li>
+
+                    <!-- Países (Tabela Hash) -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link px-3 dropdown-toggle {% if grupo_paises %}active{% endif %}" href="#" role="button"
+                           data-bs-toggle="dropdown" aria-expanded="false">Países</a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item {% if ep in ['paises', 'editar'] %}active{% endif %}" href="{{ url_for('paises') }}">🌍 Catálogo de países</a></li>
+                            <li><a class="dropdown-item {% if ep == 'cadastro' %}active{% endif %}" href="{{ url_for('cadastro') }}">➕ Cadastrar país</a></li>
+                            <li><a class="dropdown-item {% if ep == 'consulta' %}active{% endif %}" href="{{ url_for('consulta') }}">📡 Consultar cobertura</a></li>
+                        </ul>
+                    </li>
+
+                    <!-- Clientes (Árvore B) -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link px-3 dropdown-toggle {% if grupo_clientes %}active{% endif %}" href="#" role="button"
+                           data-bs-toggle="dropdown" aria-expanded="false">Clientes</a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item {% if ep in ['clientes', 'editar_cliente'] %}active{% endif %}" href="{{ url_for('clientes') }}">👥 Lista de clientes</a></li>
+                            <li><a class="dropdown-item {% if ep == 'cadastro_cliente' %}active{% endif %}" href="{{ url_for('cadastro_cliente') }}">➕ Cadastrar cliente</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item {% if ep == 'consulta_cliente' %}active{% endif %}" href="{{ url_for('consulta_cliente') }}">🔎 Consulta integrada</a></li>
+                        </ul>
+                    </li>
+
+                    <!-- Rede (Grafo) -->
+                    <li class="nav-item">
+                        <a class="nav-link px-3 {% if ep == 'mapa' %}active{% endif %}" href="{{ url_for('mapa') }}">Mapa da Rede</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link px-3 {% if request.endpoint == 'cadastro' %}active{% endif %}" href="{{ url_for('cadastro') }}">Cadastrar</a>
+                        <a class="nav-link px-3 {% if ep == 'estatisticas' %}active{% endif %}" href="{{ url_for('estatisticas') }}">Métricas</a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link px-3 {% if request.endpoint == 'consulta' %}active{% endif %}" href="{{ url_for('consulta') }}">Cobertura</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link px-3 {% if request.endpoint == 'paises' or request.endpoint == 'editar' %}active{% endif %}" href="{{ url_for('paises') }}">Países</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link px-3 {% if request.path == '/clientes' or request.path.startswith('/clientes/cadastrar') or request.path.startswith('/clientes/editar') %}active{% endif %}" href="/clientes">Clientes</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link px-3 {% if request.path.startswith('/clientes/consultar') %}active{% endif %}" href="/clientes/consultar">Consulta Integrada</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link px-3 {% if request.endpoint == 'mapa' %}active{% endif %}" href="{{ url_for('mapa') }}">Mapa da Rede</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link px-3 {% if request.endpoint == 'estatisticas' %}active{% endif %}" href="{{ url_for('estatisticas') }}">Painel &amp; Métricas</a>
-                    </li>
+
+                    <!-- Tema claro/escuro (lógica no fim do <body>) -->
                     <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
                         <button class="btn btn-sm btn-outline-light rounded-pill px-3 py-1" id="themeToggle" type="button" title="Alternar tema">
                             🌓 <span class="d-lg-none ms-1">Alternar Tema</span>
