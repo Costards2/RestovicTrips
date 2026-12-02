@@ -3,7 +3,7 @@ from tabela_hash import TabelaHash
 from b_tree import ArvoreB
 from indice_clientes import IndiceClientesHibrido
 import persistencia
-import rotas_bahia_igraph as grafo_rede
+import rotas_globalEsim_igraph as grafo_rede
 import os
 
 app = Flask(__name__)

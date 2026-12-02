@@ -3,18 +3,11 @@ import matplotlib.pyplot as plt
 
 import persistencia
 
-# ---------------------------------------------------------------------------
-# DADOS
-# ---------------------------------------------------------------------------
+PAISES = persistencia.carregar_paises() # para carregar o hash dos paises / json
+CODIGOS = [p["codigo"] for p in PAISES] # para pegar os códigos exemplo TU
+CONEXOES = persistencia.carregar_conexoes()
 
-PAISES = persistencia.carregar_paises()  # carrega os países de arquivos/paises.json
-CODIGOS = [p["codigo"] for p in PAISES]  # códigos ISO dos países (ex: "BR", "TU")
-CONEXOES = persistencia.carregar_conexoes()  # carrega as arestas de arquivos/conexoes.json
-
-
-# ---------------------------------------------------------------------------
-# COORDENADAS DOS PAÍSES (latitude, longitude das capitais) PARA O MAPA WEB
-# ---------------------------------------------------------------------------
+# coordenadas para quando um país ser adicionado ele ficar bonitinho no mapa
 COORDENADAS_PAISES = {
     "BR": (-15.79, -47.88),
     "US": ( 38.90, -77.04),
@@ -60,7 +53,6 @@ def obter_coordenadas(codigo, regiao=""):
     if codigo_upper in COORDENADAS_PAISES:
         return COORDENADAS_PAISES[codigo_upper]
     base_lat, base_lon = COORDENADAS_REGIAO_PADRAO.get(regiao, (15.0, 0.0))
-    # Pequeno deslocamento determinístico pelo código para não sobrepor marcadores
     desloc = ((sum(ord(c) for c in codigo_upper) % 9) - 4) * 1.8
     return (round(base_lat + desloc, 2), round(base_lon - desloc, 2))
 
@@ -93,10 +85,7 @@ def criar_grafo(paises=None, conexoes=None):
 
 
 def calcular_rota_dijkstra(grafo, origem, destino):
-    """
-    Calcula a rota de menor latência entre origem e destino usando Dijkstra no igraph.
-    Retorna um dicionário com {codigos, nomes, latencia_total, encontrada}.
-    """
+    """Calcula a rota de menor latência entre origem e destino usando Dijkstra no igraph."""
     existentes = set(grafo.vs["name"]) if grafo.vcount() else set()
     if origem not in existentes or destino not in existentes or origem == destino:
         return {"codigos": [], "nomes": [], "latencia_total": None, "encontrada": False}
@@ -122,21 +111,15 @@ def calcular_rota_dijkstra(grafo, origem, destino):
 
 
 def executar_bfs(grafo, origem):
-    """
-    Executa a Busca em Largura (Breadth-First Search — BFS) com grafo.bfs(vid) do igraph.
-    Retorna a ordem de visitação, camadas (distância em saltos) e arestas da árvore BFS.
-    """
+    """Executa a Busca em Largura (BFS) com grafo.bfs(vid) do igraph."""
     existentes = set(grafo.vs["name"]) if grafo.vcount() else set()
     if origem not in existentes:
         return {"algoritmo": "BFS", "origem": origem, "codigos": [], "nomes": [], "camadas": [], "arestas_arvore": [], "encontrada": False}
 
     vid = grafo.vs.find(name=origem).index
     ordem_indices, inicio_camadas, pais = grafo.bfs(vid)
-
-    # Filtra índices válidos (em grafos desconexos o igraph pode preencher com -1 ou parar antes)
     visitados = [i for i in ordem_indices if i >= 0]
 
-    # Agrupa os países por camada (nível de saltos a partir da origem)
     camadas = []
     for nivel in range(len(inicio_camadas) - 1):
         fatia = ordem_indices[inicio_camadas[nivel]:inicio_camadas[nivel + 1]]
@@ -144,7 +127,6 @@ def executar_bfs(grafo, origem):
         if cods_nivel:
             camadas.append({"nivel": nivel, "codigos": cods_nivel})
 
-    # Arestas que formam a árvore de busca em largura (pai -> filho)
     arestas_arvore = []
     for filho_idx in visitados:
         pai_idx = pais[filho_idx]
@@ -165,17 +147,11 @@ def executar_bfs(grafo, origem):
 
 
 def executar_dfs(grafo, origem):
-    """
-    Executa a Busca em Profundidade (Depth-First Search — DFS) com grafo.dfs(vid) do igraph.
-    Retorna a ordem de visitação em profundidade e as arestas da árvore DFS.
-    """
+    """Executa a Busca em Profundidade (DFS) com grafo.dfs(vid) do igraph."""
     existentes = set(grafo.vs["name"]) if grafo.vcount() else set()
     if origem not in existentes:
         return {"algoritmo": "DFS", "origem": origem, "codigos": [], "nomes": [], "arestas_arvore": [], "encontrada": False}
 
-    # Nota: grafo.dfs() no python-igraph exige o índice inteiro do vértice (vid)
-    # e retorna (ordem_indices, pais_na_MESMA_ordem_de_visita) — diferente do bfs(),
-    # cujo vetor `pais` é indexado pelo ID do vértice!
     vid = grafo.vs.find(name=origem).index
     ordem_indices, pais = grafo.dfs(vid)
 
@@ -202,14 +178,7 @@ def executar_dfs(grafo, origem):
 
 
 def calcular_ranking_conectividade(grafo):
-    """
-    Diferencial da Equipe — Ranking de Países por Conectividade da Rede.
-    Avalia cada país por:
-      1. Número de conexões diretas (grau do vértice — grafo.degree())
-      2. Latência média até os demais países alcançáveis, calculada com Dijkstra
-         (grafo.distances(weights='peso', algorithm='dijkstra'))
-    Ordena pelos mais bem conectados (maior nº de conexões diretas e menor latência média).
-    """
+    """Calcula o Ranking de Países por Conectividade da Rede (grau e latência média via Dijkstra)."""
     n = grafo.vcount()
     if n == 0:
         return []
@@ -241,7 +210,6 @@ def calcular_ranking_conectividade(grafo):
             "latencia_maxima": latencia_maxima,
         })
 
-    # Ordenação: mais conexões diretas (desc), menor latência média (asc), mais alcançáveis (desc), código (asc)
     ranking.sort(
         key=lambda item: (
             -item["conexoes_diretas"],
@@ -267,10 +235,7 @@ def calcular_ranking_conectividade(grafo):
 
 
 def exportar_dados_mapa(paises=None, conexoes=None):
-    """
-    Monta o dicionário {vertices, arestas} no formato esperado por static/js/mapa.js,
-    usando o grafo igraph como fonte de verdade.
-    """
+    """Monta o dicionário {vertices, arestas} e o grafo igraph para o mapa web."""
     grafo = criar_grafo(paises=paises, conexoes=conexoes)
     vertices = []
     for v in grafo.vs:
@@ -295,16 +260,14 @@ def exportar_dados_mapa(paises=None, conexoes=None):
     ]
     return {"vertices": vertices, "arestas": arestas}, grafo
 
-# ---------------------------------------------------------------------------
-# PALETA R-MOBILE (mesmas variáveis CSS de static/css/rmobile.css)
-# ---------------------------------------------------------------------------
-COR_FUNDO = "#f8f6ff"        # --bs-secondary-bg (lavanda suave)
-COR_PRIMARIA = "#5e03fc"     # --rm-brand-600 (roxo principal da rota)
-COR_BORDA = "#5002d6"        # --rm-brand-700
-COR_VERTICE = "#ece5ff"      # --rm-brand-100 (interior de vértice padrão)
-COR_TEXTO_ESCURO = "#22015c" # --rm-brand-950
-COR_ARESTA = "#cbd5e1"       # cinza claro discreto para conexões fora da rota
-COR_LABEL_ARESTA = "#131415" # --bs-secondary
+
+COR_FUNDO = "#f8f6ff"
+COR_PRIMARIA = "#5e03fc"
+COR_BORDA = "#5002d6"
+COR_VERTICE = "#ece5ff"
+COR_TEXTO_ESCURO = "#22015c"
+COR_ARESTA = "#cbd5e1"
+COR_LABEL_ARESTA = "#131415"
 
 
 def desenhar_grafo(grafo, layout, caminho=None, titulo="Rede R-Mobile"):
@@ -320,7 +283,7 @@ def desenhar_grafo(grafo, layout, caminho=None, titulo="Rede R-Mobile"):
         for i in range(grafo.ecount())
     ]
     larguras = [
-        2.0 if i in arestas_rota else 1.0
+        2.4 if i in arestas_rota else 0.9
         for i in range(grafo.ecount())
     ]
     cores_vertices = [
@@ -380,15 +343,10 @@ def desenhar_grafo(grafo, layout, caminho=None, titulo="Rede R-Mobile"):
     plt.close(fig)
 
 
-# ---------------------------------------------------------------------------
-# MENU
-# ---------------------------------------------------------------------------
-
 def escolher_pais(paises, mensagem):
-    """Mostra os países numerados e devolve o CÓDIGO escolhido."""
+    """Mostra os países numerados e devolve o código escolhido."""
     while True:
         print(f"\n{mensagem}")
-        # CORREÇÃO 5: antes imprimia o dicionário inteiro; agora "BR - Brasil".
         for numero, p in enumerate(paises, start=1):
             print(f"{numero:2d} - {p['codigo']} - {p['pais']}")
 

@@ -7,7 +7,7 @@ import pytest
 
 import app as app_module
 import persistencia
-import rotas_bahia_igraph as grafo_rede
+import rotas_globalEsim_igraph as grafo_rede
 from b_tree import ArvoreB
 from tabela_hash import TabelaHash
 
@@ -26,7 +26,7 @@ CONEXOES_TESTE = [
     {"origem": "FR", "destino": "IT", "latencia": 20},
     {"origem": "BR", "destino": "US", "latencia": 120},
     {"origem": "US", "destino": "FR", "latencia": 80},
-    {"origem": "BR", "destino": "IT", "latencia": 300},  # rota direta cara; ótima é BR->PT->FR->IT (155 ms)
+    {"origem": "BR", "destino": "IT", "latencia": 300},
 ]
 
 
@@ -84,7 +84,6 @@ def test_dfs_percorre_todos_os_vertices_e_gera_arvore_valida():
     assert set(res["codigos"]) == {"BR", "PT", "FR", "IT", "US"}
     assert len(res["arestas_arvore"]) == 4
 
-    # Cada aresta da árvore DFS deve existir no grafo original
     pares_grafo = {frozenset([c["origem"], c["destino"]]) for c in CONEXOES_TESTE}
     for a, b in res["arestas_arvore"]:
         assert frozenset([a, b]) in pares_grafo
@@ -96,7 +95,6 @@ def test_ranking_conectividade_ordena_por_grau_e_latencia_media():
     ranking = grafo_rede.calcular_ranking_conectividade(g)
 
     assert len(ranking) == 5
-    # FR e BR têm grau 3; FR tem latência média menor ((135 + 25 + 20 + 80)/4 = 65.0 ms) que BR
     assert ranking[0]["codigo"] == "FR"
     assert ranking[0]["conexoes_diretas"] == 3
     assert ranking[0]["latencia_media"] == 65.0
@@ -192,7 +190,6 @@ def test_rota_gerenciar_conexoes_adicionar_e_remover(ctx_etapa3):
     assert r_get.status_code == 200
     assert "Grafo Conexo" in r_get.get_data(as_text=True)
 
-    # Adiciona nova conexão PT <-> IT (30 ms)
     r_add = ctx_etapa3.client.post(
         "/conexoes",
         data={"origem": "PT", "destino": "IT", "latencia": "30"},
@@ -201,7 +198,6 @@ def test_rota_gerenciar_conexoes_adicionar_e_remover(ctx_etapa3):
     assert r_add.status_code == 200
     assert "adicionada com sucesso" in r_add.get_data(as_text=True)
 
-    # Remove a conexão PT <-> IT
     r_rem = ctx_etapa3.client.post(
         "/conexoes/remover",
         data={"origem": "PT", "destino": "IT"},
