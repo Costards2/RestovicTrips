@@ -18,9 +18,6 @@
     {% block head %}{% endblock %}
 </head>
 <body class="d-flex flex-column min-vh-100">
-    {# ===== Navbar =====
-       Links agrupados por assunto (dropdowns) para não quebrar linha.
-       "ep" = endpoint atual; os grupos ficam "active" se a página atual for um dos filhos. #}
     {% set ep = request.endpoint %}
     {% set grupo_paises = ep in ['paises', 'editar', 'cadastro', 'consulta'] %}
     {% set grupo_clientes = ep in ['clientes', 'cadastro_cliente', 'editar_cliente', 'consulta_cliente'] %}
@@ -41,7 +38,6 @@
                         <a class="nav-link px-3 {% if ep == 'index' %}active{% endif %}" href="{{ url_for('index') }}">Início</a>
                     </li>
 
-                    <!-- Países (Tabela Hash) -->
                     <li class="nav-item dropdown">
                         <a class="nav-link px-3 dropdown-toggle {% if grupo_paises %}active{% endif %}" href="#" role="button"
                            data-bs-toggle="dropdown" aria-expanded="false">Países</a>
@@ -52,7 +48,6 @@
                         </ul>
                     </li>
 
-                    <!-- Clientes (Árvore B) -->
                     <li class="nav-item dropdown">
                         <a class="nav-link px-3 dropdown-toggle {% if grupo_clientes %}active{% endif %}" href="#" role="button"
                            data-bs-toggle="dropdown" aria-expanded="false">Clientes</a>
@@ -64,7 +59,6 @@
                         </ul>
                     </li>
 
-                    <!-- Rede (Grafo) -->
                     <li class="nav-item dropdown">
                         <a class="nav-link px-3 dropdown-toggle {% if grupo_rede %}active{% endif %}" href="#" role="button"
                            data-bs-toggle="dropdown" aria-expanded="false">Rede &amp; Grafo</a>
@@ -77,7 +71,6 @@
                         <a class="nav-link px-3 {% if ep == 'estatisticas' %}active{% endif %}" href="{{ url_for('estatisticas') }}">Métricas</a>
                     </li>
 
-                    <!-- Tema claro/escuro (lógica no fim do <body>) -->
                     <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
                         <button class="btn btn-sm btn-outline-light rounded-pill px-3 py-1" id="themeToggle" type="button" title="Alternar tema">
                             🌓 <span class="d-lg-none ms-1">Alternar Tema</span>

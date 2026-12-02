@@ -1,57 +1,25 @@
-/**
- * mapa.js — Mapa interativo da rede R-Mobile (Etapa 3 · integrado ao grafo)
- * =========================================================================
- *
- * O QUE ESTE ARQUIVO FAZ
- *   Desenha o grafo da rede sobre um mapa-múndi usando Leaflet:
- *     - Vértice (país)   -> marcador circular na coordenada do país
- *     - Aresta (conexão) -> linha entre dois países, com a latência (ms)
- *     - Rota (Dijkstra)  -> arestas e vértices destacados na cor da marca
- *
- * INTEGRAÇÃO COM O BACKEND (Flask + python-igraph)
- *   1. O template templates/mapa.html injeta `window.DADOS_REDE` (gerado por
- *      `rotas_bahia_igraph.exportar_dados_mapa` a partir da Tabela Hash e de
- *      `arquivos/conexoes.json`) e `window.ROTA_INICIAL`.
- *   2. Ao escolher origem/destino no formulário lateral (ou clicar em dois
- *      países no mapa), este script consulta `/api/grafo/rota?origem=..&destino=..`,
- *      que executa o algoritmo de Dijkstra no igraph e devolve o menor caminho.
- */
-
-// ---------------------------------------------------------------------------
-// 1. CONFIGURAÇÃO VISUAL (cores da marca R-Mobile — ver static/css/rmobile.css)
-// ---------------------------------------------------------------------------
 const CORES = {
-    marca: "#5e03fc",       // --rm-brand-600
-    marcaClara: "#a473ff",  // --rm-brand-400
-    aresta: "#94a3b8",      // cinza neutro para conexões fora da rota
+    marca: "#5e03fc",
+    marcaClara: "#a473ff",
+    aresta: "#94a3b8",
 };
 
-// Mapas base (tiles) da Esri "Canvas": cinza neutro, um para cada tema do site (sem API key).
 const TILES = {
     light: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
     dark:  "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
 };
 const ATRIBUICAO = 'Tiles &copy; <a href="https://www.esri.com/">Esri</a> &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap';
 
-// ---------------------------------------------------------------------------
-// 2. ESTADO DO MAPA
-// ---------------------------------------------------------------------------
-let mapa;                    // instância do Leaflet
-let camadaBase;              // tile layer atual (claro/escuro)
-const marcadores = {};       // codigo -> L.circleMarker
-const verticesPorCodigo = {}; // codigo -> objeto do vértice
-const linhas = [];           // { aresta, linha: L.polyline }
+let mapa;
+let camadaBase;
+const marcadores = {};
+const verticesPorCodigo = {};
+const linhas = [];
 
-// ---------------------------------------------------------------------------
-// 3. FUNÇÕES DE DESENHO
-// ---------------------------------------------------------------------------
-
-/** Retorna "light" ou "dark" de acordo com o tema atual do Bootstrap. */
 function temaAtual() {
     return document.documentElement.getAttribute("data-bs-theme") === "dark" ? "dark" : "light";
 }
 
-/** Troca o mapa base para combinar com o tema do site. */
 function aplicarTema() {
     if (camadaBase) mapa.removeLayer(camadaBase);
     camadaBase = L.tileLayer(TILES[temaAtual()], {
@@ -60,7 +28,6 @@ function aplicarTema() {
     }).addTo(mapa);
 }
 
-/** Desenha cada aresta como uma linha entre as coordenadas dos dois países. */
 function desenharArestas(dados) {
     for (const v of dados.vertices) {
         verticesPorCodigo[v.codigo] = v;
@@ -79,7 +46,6 @@ function desenharArestas(dados) {
     }
 }
 
-/** Desenha cada vértice como um marcador circular com popup e clique para seleção. */
 function desenharVertices(dados) {
     for (const v of dados.vertices) {
         const detalhes = [
@@ -98,7 +64,6 @@ function desenharVertices(dados) {
     }
 }
 
-/** Permite clicar em dois países no mapa para preencher origem e destino automaticamente. */
 function selecionarPaisNoMapa(codigo) {
     const selOrigem = document.getElementById("selectOrigem");
     const selDestino = document.getElementById("selectDestino");
@@ -113,14 +78,12 @@ function selecionarPaisNoMapa(codigo) {
     }
 }
 
-/** Estilo de uma linha: destacada (na rota) ou normal. */
 function estiloAresta(naRota) {
     return naRota
         ? { color: CORES.marca, weight: 4.5, opacity: 0.95, dashArray: null }
         : { color: CORES.aresta, weight: 1.8, opacity: 0.7, dashArray: "6 6" };
 }
 
-/** Estilo de um marcador: destacado (na rota) ou normal. */
 function estiloVertice(naRota) {
     return {
         radius: naRota ? 9 : 7,
@@ -131,11 +94,6 @@ function estiloVertice(naRota) {
     };
 }
 
-/**
- * Destaca uma rota no mapa.
- * @param {string[]} rota  Lista de códigos em ordem, ex.: ["BR", "FR", "IT"].
- * @param {number|null} latenciaServidor  Latência calculada pelo Dijkstra no Python.
- */
 function destacarRota(rota, latenciaServidor = null) {
     const chave = (x, y) => [x, y].sort().join("-");
     const paresDaRota = new Set();
@@ -163,7 +121,6 @@ function destacarRota(rota, latenciaServidor = null) {
     atualizarPainelRota(rota, latenciaFinal);
 }
 
-/** Remove qualquer destaque e limpa os selects. */
 function limparRota() {
     const selOrigem = document.getElementById("selectOrigem");
     const selDestino = document.getElementById("selectDestino");
@@ -172,7 +129,6 @@ function limparRota() {
     destacarRota([]);
 }
 
-/** Atualiza o card lateral com a rota e a latência total. */
 function atualizarPainelRota(rota, latenciaTotal, mensagemErro = null) {
     const painel = document.getElementById("painelRota");
     if (mensagemErro) {
@@ -197,7 +153,6 @@ function atualizarPainelRota(rota, latenciaTotal, mensagemErro = null) {
         <div class="fs-4 fw-bold text-primary">${latenciaTotal} ms</div>`;
 }
 
-/** Consulta o endpoint /api/grafo/rota (Dijkstra no igraph) sem recarregar a página. */
 async function consultarRotaBackend(origem, destino) {
     if (!origem || !destino) return;
     if (origem === destino) {
@@ -219,10 +174,6 @@ async function consultarRotaBackend(origem, destino) {
     }
 }
 
-/**
- * Executa BFS (grafo.bfs) ou DFS (grafo.dfs) no backend a partir do país de origem,
- * destaca a árvore de busca gerada no mapa e exibe a ordem de visitação no painel.
- */
 async function consultarBuscaBackend(algoritmo) {
     const origem = document.getElementById("selectOrigem")?.value;
     if (!origem) {
@@ -242,7 +193,6 @@ async function consultarBuscaBackend(algoritmo) {
     }
 }
 
-/** Destaca no mapa as arestas da árvore gerada por BFS/DFS e mostra a ordem de visita. */
 function destacarArvoreBusca(res) {
     const chave = (x, y) => [x, y].sort().join("-");
     const arestasArvore = new Set((res.arestas_arvore || []).map(([a, b]) => chave(a, b)));
@@ -277,9 +227,6 @@ function destacarArvoreBusca(res) {
         ${camadasHtml}`;
 }
 
-// ---------------------------------------------------------------------------
-// 4. INICIALIZAÇÃO
-// ---------------------------------------------------------------------------
 function iniciarMapa() {
     const dados = window.DADOS_REDE || { vertices: [], arestas: [] };
 
@@ -288,11 +235,9 @@ function iniciarMapa() {
     desenharArestas(dados);
     desenharVertices(dados);
 
-    // Números do painel lateral
     document.getElementById("totalPaises").textContent = dados.vertices.length;
     document.getElementById("totalConexoes").textContent = dados.arestas.length;
 
-    // Formulário de Dijkstra via fetch (com fallback normal de GET se JS falhar)
     const form = document.getElementById("formRotaGrafo");
     form?.addEventListener("submit", (ev) => {
         ev.preventDefault();
@@ -305,12 +250,10 @@ function iniciarMapa() {
     document.getElementById("btnExecutarDFS")?.addEventListener("click", () => consultarBuscaBackend("dfs"));
     document.getElementById("btnLimpar")?.addEventListener("click", limparRota);
 
-    // Se a página já veio com uma rota calculada via GET (?origem=BR&destino=IT), destaca
     if (Array.isArray(window.ROTA_INICIAL) && window.ROTA_INICIAL.length > 1) {
         destacarRota(window.ROTA_INICIAL);
     }
 
-    // Troca o tile layer automaticamente ao alternar o botão 🌓
     new MutationObserver(aplicarTema).observe(document.documentElement, {
         attributes: true,
         attributeFilter: ["data-bs-theme"],

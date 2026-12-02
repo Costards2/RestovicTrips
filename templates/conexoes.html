@@ -1,17 +1,9 @@
 {% extends "base.html" %}
 
-{#
-    conexoes.html — Gerenciamento de Conexões da Rede (Etapa 3 · Grafos)
-    --------------------------------------------------------------------
-    Permite adicionar novas conexões entre países cadastrados, atualizar a
-    latência de uma conexão existente e remover arestas de arquivos/conexoes.json.
-#}
-
 {% block title %}Conexões da Rede — R-Mobile{% endblock %}
 
 {% block content %}
 <div class="row g-4">
-    <!-- Coluna esquerda: Formulário de Nova Conexão / Atualizar Latência -->
     <div class="col-lg-4">
         <div class="card shadow-sm border-0">
             <div class="card-body p-4">
@@ -69,7 +61,6 @@
         </div>
     </div>
 
-    <!-- Coluna direita: Tabela de Conexões Cadastradas -->
     <div class="col-lg-8">
         <div class="card shadow-sm border-0">
             <div class="card-body p-4">
@@ -165,7 +156,6 @@
 
 {% block scripts %}
 <script>
-    // Ao clicar em "Editar" numa linha, preenche o formulário lateral com o par e foca no campo de latência
     document.querySelectorAll(".btn-preencher-conexao").forEach((btn) => {
         btn.addEventListener("click", () => {
             const selOrigem = document.getElementById("origem");

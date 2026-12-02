@@ -1,13 +1,5 @@
 {% extends "base.html" %}
 
-{#
-    mapa.html — Página "Mapa da Rede" (Etapa 3 · Grafos)
-    -----------------------------------------------------
-    Layout: mapa (esquerda) + painel lateral (direita).
-    Consome os vértices da Tabela Hash e as arestas de arquivos/conexoes.json,
-    processados pelo grafo igraph (rotas_bahia_igraph.py).
-#}
-
 {% block title %}Mapa da Rede — R-Mobile{% endblock %}
 
 {% block head %}
@@ -18,7 +10,6 @@
 <div class="card shadow-sm border-0 mb-4">
     <div class="card-body p-4">
 
-        <!-- Cabeçalho -->
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
             <div class="d-flex align-items-center gap-3">
                 <div class="feature-icon" style="width: 48px; height: 48px; font-size: 1.25rem;">🗺️</div>
@@ -33,12 +24,10 @@
         </div>
 
         <div class="row g-4">
-            <!-- Mapa -->
             <div class="col-lg-8 col-xl-9">
                 <div id="mapaRede" class="mapa-rede shadow-sm"></div>
             </div>
 
-            <!-- Painel lateral -->
             <div class="col-lg-4 col-xl-3 d-flex flex-column gap-3">
                 <div class="row g-3">
                     <div class="col-6">
@@ -55,7 +44,6 @@
                     </div>
                 </div>
 
-                <!-- Consulta de Menor Caminho (Dijkstra) -->
                 <div class="p-3 rounded-3 border bg-body-tertiary">
                     <h3 class="h6 fw-bold mb-2">Menor Latência (Dijkstra)</h3>
                     <form id="formRotaGrafo" method="get" action="{{ url_for('mapa') }}" class="mb-3">
@@ -99,13 +87,11 @@
                         </div>
                     </form>
 
-                    <!-- Resultado da rota -->
                     <div id="painelRota" class="pt-2 border-top">
                         <span class="text-secondary small">Selecione origem e destino (ou clique em dois países no mapa).</span>
                     </div>
                 </div>
 
-                <!-- Legenda -->
                 <div class="p-3 rounded-3 border bg-body-tertiary small">
                     <h3 class="h6 fw-bold mb-2">Legenda</h3>
                     <div class="d-flex align-items-center gap-2 mb-1"><span class="legenda-vertice"></span> País (vértice)</div>
@@ -118,7 +104,6 @@
     </div>
 </div>
 
-<!-- Diferencial da Equipe: Ranking de Países por Conectividade da Rede -->
 {% if ranking_conectividade %}
 <div class="card shadow-sm border-0 mb-4">
     <div class="card-body p-4">
@@ -198,7 +183,6 @@
 
 {% block scripts %}
 <script>
-    // Dados reais injetados pelo Flask a partir da Tabela Hash + igraph
     window.DADOS_REDE = {{ dados_rede | tojson }};
     window.ROTA_INICIAL = {{ (resultado_rota.codigos if resultado_rota and resultado_rota.encontrada else []) | tojson }};
 </script>

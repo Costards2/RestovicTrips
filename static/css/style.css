@@ -75,18 +75,14 @@
     border-radius: var(--bs-border-radius, 0.75rem);
 }
 
-/* ===== Mapa da Rede (templates/mapa.html + static/js/mapa.js) ===== */
-
-/* O Leaflet precisa de altura explícita, senão o mapa fica invisível */
 .mapa-rede {
     height: 560px;
     border-radius: var(--bs-border-radius-lg, 1rem);
     border: 1px solid var(--bs-border-color, #e2e0f0);
     overflow: hidden;
-    z-index: 0; /* mantém o mapa abaixo do menu colapsado da navbar */
+    z-index: 0;
 }
 
-/* Rótulo fixo com o código do país acima de cada marcador */
 .leaflet-tooltip.mapa-rotulo {
     background: transparent;
     border: 0;
@@ -98,7 +94,6 @@
 .leaflet-tooltip.mapa-rotulo::before { display: none; }
 [data-bs-theme=dark] .leaflet-tooltip.mapa-rotulo { color: var(--rm-brand-300, #c3a5ff); }
 
-/* Popups/tooltips seguindo a fonte e as cores do tema */
 .mapa-rede .leaflet-popup-content-wrapper,
 .mapa-rede .leaflet-tooltip:not(.mapa-rotulo) {
     font-family: var(--bs-body-font-family);
@@ -112,7 +107,6 @@
     border-color: var(--bs-border-color);
 }
 
-/* Legenda */
 .legenda-vertice {
     width: 14px;
     height: 14px;
@@ -129,7 +123,6 @@
 }
 .legenda-linha.ativo { border-top: 4px solid var(--rm-brand-600, #5e03fc); }
 
-/* ===== Navbar (templates/base.html) ===== */
 .navbar-brand-rm {
     background-color: var(--rm-brand-950, #22015c);
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -141,7 +134,6 @@
 .navbar-brand-rm .nav-link:hover:not(.active) {
     background-color: rgba(255, 255, 255, 0.08);
 }
-/* Dropdowns com as cores da marca */
 .navbar-brand-rm .dropdown-menu {
     --bs-dropdown-bg: var(--rm-brand-900, #38038f);
     --bs-dropdown-border-color: rgba(255, 255, 255, 0.12);
@@ -159,7 +151,6 @@
     border-radius: 0.5rem;
     padding: 0.45rem 0.75rem;
 }
-/* No celular (menu colapsado), o dropdown fica embutido sem sombra */
 @media (max-width: 991.98px) {
     .navbar-brand-rm .dropdown-menu {
         box-shadow: none;
