@@ -45,11 +45,6 @@
         "latencia": 25
     },
     {
-        "origem": "BR",
-        "destino": "KH",
-        "latencia": 100
-    },
-    {
         "origem": "TR",
         "destino": "JP",
         "latencia": 130
@@ -63,5 +58,15 @@
         "origem": "IT",
         "destino": "TR",
         "latencia": 40
+    },
+    {
+        "origem": "CN",
+        "destino": "KH",
+        "latencia": 95
+    },
+    {
+        "origem": "CN",
+        "destino": "BR",
+        "latencia": 250
     }
 ]

@@ -21,6 +21,13 @@
         "tecnologia": "5G"
     },
     {
+        "codigo": "CN",
+        "pais": "China",
+        "regiao": "Ásia",
+        "operadora": "Vodafone",
+        "tecnologia": "5G"
+    },
+    {
         "codigo": "IT",
         "pais": "Itália",
         "regiao": "Europa",
